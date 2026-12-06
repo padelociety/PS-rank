@@ -778,6 +778,11 @@ body {
   overflow-y: auto;
 }
 .modal h3 { font-family:'IBM Plex Sans KR',system-ui,sans-serif; font-size: 28px; letter-spacing: 1px; margin-bottom: 16px; }
+.tb-select { width:100%; padding:12px 14px; border-radius: var(--radius-sm); border:1px solid var(--border); background: var(--surface2); color: var(--text); font-family:'IBM Plex Sans KR',system-ui,sans-serif; font-size:15px; }
+.tb-place { display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin: 0 0 12px; padding: 10px 14px; border-radius: 12px; background: var(--surface2); border:1px solid var(--border); font-size: 15px; font-weight: 700; }
+.tb-place.warn { border-color: var(--red); }
+.tb-place button { margin-left:auto; padding: 10px 16px; border-radius: 999px; border:1px solid var(--border); background: var(--surface); color: var(--text); font-size: 14px; font-weight:700; cursor:pointer; font-family:'IBM Plex Sans KR',system-ui,sans-serif; min-height:44px; }
+.court-tbd { display:inline-block; padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 700; border: 1px dashed var(--text-dim); color: var(--text-dim); }
 .modal label { display:block; font-size: 13px; font-weight: 700; color: var(--text-dim); margin: 14px 0 6px; }
 .modal input {
   width: 100%;
@@ -829,7 +834,7 @@ body {
                             하이라이트 [직전 랠리](앱 + 인스타 자동) · [60초](앱만) 두 개.
            c22(2026-11-17): 자유 라이브 — 팀 A·B 칸 대신 유튜브 제목 한 칸 · [📅 오늘 날짜(요일)]·[개인 레슨]·[PSA 그룹 레슨]·
                             센터 코치 버튼('OOO 코치') · 60분. -->
-      <!--COURTBUILD:c22--><div id="app-build" style="font-size:10px;font-weight:700;color:var(--text-dim);margin-bottom:4px;letter-spacing:.5px">앱 c22</div>
+      <!--COURTBUILD:c23--><div id="app-build" style="font-size:10px;font-weight:700;color:var(--text-dim);margin-bottom:4px;letter-spacing:.5px">앱 c23</div>
       <div class="step-indicator" id="step-label">STEP 1 / 4</div>
       <div class="step-dots">
         <div class="step-dot active" id="dot-1"></div>
@@ -868,6 +873,7 @@ body {
       </div>
       <div class="amer-list" id="amer-list"></div>
     </div>
+    <div id="tablet-place"></div>
     <div id="match-list-wrap">
       <div class="loading-msg"><div class="spinner"></div>매치 불러오는 중...</div>
     </div>
@@ -940,6 +946,12 @@ body {
     <label>토큰 (자동 채워짐 / 직접 붙여넣기 가능)</label>
     <input id="set-token" placeholder="로그인하면 자동 입력">
     <div class="modal-status" id="set-status"></div>
+    <!-- c23(2026-12-06): 이 태블릿이 놓인 자리 — 센터·코트. 고르면 그 코트의 리그 매치만 보인다(이 기기에 기억). -->
+    <label for="set-center">이 태블릿 자리 — 센터</label>
+    <select id="set-center" class="tb-select" onchange="onTabletCenterPick()"><option value="">모든 센터 (거르지 않음)</option></select>
+    <label for="set-court">코트</label>
+    <select id="set-court" class="tb-select" onchange="onTabletCourtPick()"><option value="">이 센터 모든 코트</option></select>
+    <div class="modal-status" id="set-place-status" style="color:var(--text-dim)">로그인하면 고를 수 있는 센터·코트가 나와요</div>
     <div class="modal-btns">
       <button class="btn btn-back" style="flex:0 0 auto" onclick="closeSettings()">닫기</button>
       <button class="btn btn-shuffle" onclick="psLogout()">로그아웃</button>
@@ -1142,6 +1154,8 @@ function openSettings() {
   document.getElementById('set-token').value = psToken;
   setAuthStatus(psToken ? '✅ 토큰 있음 (팀배정/저장 가능)' : '로그인 필요 (매치 목록은 읽기 가능)');
   document.getElementById('settings-modal').classList.add('show');
+  fillTabletPlaceSelects();
+  loadTabletPlaces();
 }
 function closeSettings() {
   PS_API = (document.getElementById('set-api').value || '').trim() || DEFAULT_API;
@@ -1175,6 +1189,7 @@ async function psLogin() {
     document.getElementById('set-token').value = token;
     document.getElementById('set-pw').value = '';
     setAuthStatus(`✅ 로그인됨: ${email}`);
+    loadTabletPlaces();
     loadMatches();
   } catch (e) {
     setAuthStatus('로그인 실패: ' + e.message, true);
@@ -1188,6 +1203,106 @@ function psLogout() {
   setAuthStatus('로그아웃됨 (읽기만 가능)');
 }
 
+// ── 이 태블릿 자리 — 센터 · 코트 (c23 · 2026-12-06) ─────────────────
+// 사용자: "센터가 여러군데 … 리그는 같이 운영 … 각 코트마다 테블릿 … 해당 센터의 코트의 리그매치만 보여줘야".
+// 고른 자리는 이 기기에 적어 둔다(ps_tablet_place). 권한은 서버가 매치마다 따로 본다(태블릿 계정은 묶인 센터의 매치만).
+const TABLET_PLACE_KEY = 'ps_tablet_place';
+let tabletPlace = readTabletPlace();
+let tabletPlaces = [];   // 서버가 준 고를 수 있는 센터·코트 [{_id, name, courts:[{_id, label}]}]
+function readTabletPlace() {
+  try {
+    const v = JSON.parse(localStorage.getItem(TABLET_PLACE_KEY) || 'null');
+    if (v && typeof v === 'object' && typeof v.centerId === 'string') return v;
+  } catch (_) {}
+  return { centerId: '', centerName: '', courtId: '', courtLabel: '' };
+}
+function saveTabletPlace(p) {
+  tabletPlace = p;
+  try { localStorage.setItem(TABLET_PLACE_KEY, JSON.stringify(p)); } catch (_) {}
+  renderTabletPlace();
+}
+function tbId(v) { return v && typeof v === 'object' ? String(v._id || '') : String(v || ''); }
+// 리그를 여는 센터(주 센터 먼저 + 함께 여는 센터) — 서버 utils/leagueCenters.leagueCenterIds 와 같은 규칙.
+function tbLeagueCenters(lg) {
+  const out = [];
+  const add = (v) => { const id = tbId(v); if (id && !out.includes(id)) out.push(id); };
+  add(lg && lg.centerId);
+  ((lg && lg.extraCenterIds) || []).forEach(add);
+  return out;
+}
+// 이 매치를 이 태블릿에 보여 주나 → 'here'(이 코트) · 'tbd'(이 센터 · 코트 미정) · ''(안 보임).
+// 매치 센터 = 매치에 적힌 센터가 리그 센터면 그것, 아니면 주 센터(서버 matchCenterIdOf 와 같다).
+function tabletMatchView(m, lg, place) {
+  if (!place || !place.centerId) return 'here';
+  const centers = tbLeagueCenters(lg);
+  const own = tbId(m && m.centerId);
+  const mc = own && centers.includes(own) ? own : (centers[0] || '');
+  if (mc !== place.centerId) return '';
+  if (!place.courtId) return 'here';
+  const court = tbId(m && m.courtId);
+  if (!court) return 'tbd';
+  return court === place.courtId ? 'here' : '';
+}
+function tabletPlaceText(p) {
+  if (!p || !p.centerId) return '';
+  return `${p.centerName || '센터'} · ${p.courtId ? (p.courtLabel || '코트') : '모든 코트'}`;
+}
+function renderTabletPlace() {
+  const el = document.getElementById('tablet-place');
+  if (!el) return;
+  if (tabletPlace.centerId) {
+    el.innerHTML = `<div class="tb-place">📍 ${psEsc(tabletPlaceText(tabletPlace))}<span style="font-weight:500;color:var(--text-dim);font-size:13px">이 자리의 리그 매치만 보여요</span><button onclick="openSettings()">자리 바꾸기</button></div>`;
+  } else {
+    el.innerHTML = `<div class="tb-place warn">📍 이 태블릿 자리(센터·코트)를 정해 주세요<span style="font-weight:500;color:var(--text-dim);font-size:13px">지금은 모든 센터의 매치가 보여요</span><button onclick="openSettings()">정하기</button></div>`;
+  }
+}
+// 고를 수 있는 센터·코트 — 로그인한 계정 기준(태블릿 계정은 묶인 센터 · 관리자는 운영하는 센터). 하나뿐이면 센터는 저절로.
+async function loadTabletPlaces() {
+  const st = document.getElementById('set-place-status');
+  if (!psToken) { tabletPlaces = []; fillTabletPlaceSelects(); if (st) st.textContent = '로그인하면 고를 수 있는 센터·코트가 나와요'; return; }
+  try {
+    const r = await psFetch('/league/court-tablet/places');
+    tabletPlaces = (r && r.data && r.data.centers) || [];
+    if (st) st.textContent = tabletPlaces.length ? '고르면 그 코트의 매치만 보여요(이 태블릿에 기억)' : '이 계정으로 고를 수 있는 센터가 없어요';
+    if (!tabletPlace.centerId && tabletPlaces.length === 1) {
+      saveTabletPlace({ centerId: tabletPlaces[0]._id, centerName: tabletPlaces[0].name, courtId: '', courtLabel: '' });
+      loadMatches();
+    }
+  } catch (e) {
+    if (st) st.textContent = '센터·코트를 못 불러왔어요 — ' + ((e && e.message) || '');
+  }
+  fillTabletPlaceSelects();
+}
+function fillTabletPlaceSelects() {
+  const cs = document.getElementById('set-center');
+  const ks = document.getElementById('set-court');
+  if (!cs || !ks) return;
+  const list = tabletPlaces.slice();
+  // 저장된 센터가 목록에 없어도(로그아웃 · 권한 회수) 지금 값을 보여 준다 — 조용히 바뀌지 않게.
+  if (tabletPlace.centerId && !list.some(c => c._id === tabletPlace.centerId)) list.push({ _id: tabletPlace.centerId, name: tabletPlace.centerName || '센터', courts: [] });
+  cs.innerHTML = '<option value="">모든 센터 (거르지 않음)</option>' + list.map(c => `<option value="${psEsc(c._id)}"${c._id === tabletPlace.centerId ? ' selected' : ''}>${psEsc(c.name)}</option>`).join('');
+  const center = list.find(c => c._id === tabletPlace.centerId);
+  const courts = (center && center.courts) || [];
+  const kl = courts.slice();
+  if (tabletPlace.courtId && !kl.some(k => k._id === tabletPlace.courtId)) kl.push({ _id: tabletPlace.courtId, label: tabletPlace.courtLabel || '코트' });
+  ks.disabled = !tabletPlace.centerId;
+  ks.innerHTML = '<option value="">이 센터 모든 코트</option>' + kl.map(k => `<option value="${psEsc(k._id)}"${k._id === tabletPlace.courtId ? ' selected' : ''}>${psEsc(k.label)}${k.maintenance ? ' (점검 중)' : ''}</option>`).join('');
+}
+function onTabletCenterPick() {
+  const id = (document.getElementById('set-center') || {}).value || '';
+  const c = tabletPlaces.find(x => x._id === id);
+  saveTabletPlace({ centerId: id, centerName: c ? c.name : '', courtId: '', courtLabel: '' });
+  fillTabletPlaceSelects();
+  loadMatches();
+}
+function onTabletCourtPick() {
+  const id = (document.getElementById('set-court') || {}).value || '';
+  const c = tabletPlaces.find(x => x._id === tabletPlace.centerId);
+  const k = c && (c.courts || []).find(x => x._id === id);
+  saveTabletPlace({ ...tabletPlace, courtId: id, courtLabel: k ? k.label : '' });
+  loadMatches();
+}
+
 // ── STEP 1: 매치 목록 로드 ──────────────────────────────────
 async function loadMatches() {
   loadAmericano(); // 매치 목록을 새로 읽을 때마다 같이(로그인 직후 · 새로고침 · 경기 끝)
@@ -1195,7 +1310,10 @@ async function loadMatches() {
   wrap.innerHTML = '<div class="loading-msg"><div class="spinner"></div>매치 불러오는 중...</div>';
   try {
     const lr = await psFetchRetry('/league/list', { noAuth: true });
-    const leagues = ((lr.data && lr.data.items) || []).filter(l => l.status !== 'completed');
+    const place = tabletPlace;
+    // 이 태블릿 센터를 여는 리그만(주 센터 · 함께 여는 센터) — 다른 센터 리그는 매치를 읽지도 않는다.
+    const leagues = ((lr.data && lr.data.items) || []).filter(l => l.status !== 'completed')
+      .filter(l => !place.centerId || tbLeagueCenters(l).includes(place.centerId));
     const collected = [];
     let anyFail = false;
     for (const lg of leagues) {
@@ -1211,7 +1329,9 @@ async function loadMatches() {
         const playerCount = (m.players || []).length;
         const teamCount = (m.teamA || []).length + (m.teamB || []).length;
         // 정원이 찬 모집 매치(4명) 또는 이미 팀 배정된 매치
-        if (playerCount >= 4 || teamCount >= 4) collected.push({ m, lg });
+        const view = tabletMatchView(m, lg, place);
+        if (!view) continue; // 다른 센터·다른 코트 매치
+        if (playerCount >= 4 || teamCount >= 4) collected.push({ m, lg, view });
       }
     }
     // 정렬: 실제 matchNumber 우선(어드민이 지정한 번호), 없으면 날짜시간순.
@@ -1243,7 +1363,8 @@ async function loadMatches() {
 function renderMatchList() {
   const wrap = document.getElementById('match-list-wrap');
   if (!allMatches.length) {
-    wrap.innerHTML = `<div class="loading-msg">표시할 매치가 없어요.<br><span style="font-size:14px">앱에서 모집 매치를 만들고 4명이 모이면 여기에 나타나요.</span></div>`;
+    const where = tabletPlace.centerId ? `${psEsc(tabletPlaceText(tabletPlace))}에 ` : '';
+    wrap.innerHTML = `<div class="loading-msg">${where}표시할 매치가 없어요.<br><span style="font-size:14px">앱에서 모집 매치를 만들고 4명이 모이면 여기에 나타나요.${tabletPlace.courtId ? ' 다른 코트 매치는 그 코트 태블릿에서 보여요.' : ''}</span></div>`;
     return;
   }
   wrap.innerHTML = `<div class="match-list">${allMatches.map((row, idx) => {
@@ -1262,10 +1383,12 @@ function renderMatchList() {
     const timeStr = (m.matchTime && m.matchTime.length >= 16) ? m.matchTime.slice(11, 16) : '';
     const dateStr = m.date ? `<div class="match-date">📅 ${psEsc(m.date)}${timeStr ? ' ' + psEsc(timeStr) : ''}</div>` : '';
     const no = (m.matchNumber && m.matchNumber > 0) ? m.matchNumber : 0; // 미채번이면 카드에 번호 숨김
+    const tbd = row.view === 'tbd' ? '<span class="court-tbd">코트 미정</span>' : '';
     return `
       <div class="match-card" onclick="selectMatch(${idx})">
         <div class="match-card-top">
           <span class="lg-badge">${psEsc(lg.name || '리그')}</span>
+          ${tbd}
           ${div}
           ${statusTag}
           ${no ? `<span class="match-no">#${psEsc(no)}</span>` : ''}
@@ -2154,6 +2277,9 @@ async function replayDifferentPair() {
           players: playerIds,
           categories: selectedMatch.categories || [],
           division: selectedMatch.division || '',
+          // 같은 센터·같은 코트에서 이어 친다(c23) — 매치에 적힌 값, 없으면 이 태블릿 자리.
+          ...(tbId(selectedMatch.centerId) || tabletPlace.centerId ? { centerId: tbId(selectedMatch.centerId) || tabletPlace.centerId } : {}),
+          ...(tbId(selectedMatch.courtId) || tabletPlace.courtId ? { courtId: tbId(selectedMatch.courtId) || tabletPlace.courtId } : {}),
         }),
       }
     );
@@ -3335,6 +3461,8 @@ function openAmericano(id) {
 
 // ── 초기화 ──────────────────────────────────────────────────
 renderStep();
+renderTabletPlace();
+if (psToken) loadTabletPlaces(); // 묶인 센터가 하나뿐이면 자리를 저절로 잡는다
 loadMatches();
 
 // 시작 시 경기 중이 아니면(매치 목록 화면) 스코어보드 숨김 —
@@ -3369,7 +3497,7 @@ if ('serviceWorker' in navigator) {
 -->
 <script>
 (function () {
-  var BUILD = "c22";   // ⚠️ 배포마다 위 <!--COURTBUILD:xx--> 와 함께 올릴 것
+  var BUILD = "c23";   // ⚠️ 배포마다 위 <!--COURTBUILD:xx--> 와 함께 올릴 것
   var el = document.getElementById('app-build');
   if (el) el.textContent = '앱 ' + BUILD;
 

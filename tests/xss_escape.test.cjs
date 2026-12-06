@@ -55,8 +55,6 @@ const main = src.slice(src.indexOf('<script>'), src.indexOf('</script>', src.ind
 //    여기 없는 식이 생기면 실패한다: 새 칸을 넣으면 이스케이프하거나, 안전한 이유를 이 표에 적는다.
 const SAFE = {
   loadMatches: ['lg._id', 'm.date'],                         // URL 경로 · 정렬 키(화면 아님)
-  renderMatchList: ['parTag(u.par)', 'idx', 'div', 'statusTag', 'chips', 'dateStr',
-    "timeStr ? ' ' + psEsc(timeStr) : ''"],                   // 숫자 · 위에서 이스케이프한 조각
   renderPairInfo: ["c.a.map(nm).join('·')", "c.b.map(nm).join('·')", // nm 이 이스케이프한다(아래 따로 확인)
     "cMatchLabel(m) || '완료'", 'score', 'cls', 'names', 'nm(roster[i])', 'nm(roster[j])', 'refs.length',
     "seen.join(' / ')", 'rows', 'usedLine'],                // state 는 psEsc(state) 로 실린다
@@ -76,6 +74,10 @@ const SAFE = {
   showDone: ['selectedMatch.division', 'date', 'lgName', 'divStr', 'winner'], // 앞 넷은 textContent 줄 · winner 는 psEsc 조각
   renderStep: ['i', 'curStep', 'assignBtn', 'startBtn', 'cancelBtn', 'backBtn', 'mainBtn'], // 상수 버튼
   renderFreeLive: ["_liveEndsAt ? _fmtLeft(left) : ''", 'names'],  // 숫자 · psEsc 조각
+  fillTabletPlaceSelects: ["c._id === tabletPlace.centerId ? ' selected' : ''", "k._id === tabletPlace.courtId ? ' selected' : ''",
+    "k.maintenance ? ' (점검 중)' : ''"],                       // 상수(c23 · 이름·id 는 psEsc)
+  renderMatchList: ["parTag(u.par)", 'idx', 'div', 'statusTag', 'chips', 'dateStr', "timeStr ? ' ' + psEsc(timeStr) : ''",
+    'where', "tabletPlace.courtId ? ' 다른 코트 매치는 그 코트 태블릿에서 보여요.' : ''", 'tbd'], // where 는 psEsc 조각 · tbd 는 상수 칩
 };
 // 변수를 통째로 되돌리는 자리(저장해 둔 버튼 모양) — 템플릿이 아니다.
 const RESTORE_ONLY = { saveHighlight: /btn\.innerHTML = original/ };

@@ -30,10 +30,10 @@ t("make_thumbnail --video: 'live' 는 stream_server /status · 못 알아본 값
   if (!mk.includes('if not vid:')) throw new Error('검증');
 });
 t('설명 해시태그에 #파델', () => { eq((ss.match(/#빠델 #파델 /g) || []).length, 2); });
-t('빌드 배지 c22 · BUILD · SW v56 같이', () => {
-  if (!src.includes('<!--COURTBUILD:c22-->') || !src.includes('var BUILD = "c22";')) throw new Error('배지');
+t('빌드 배지 c23 · BUILD · SW v57 같이', () => {
+  if (!src.includes('<!--COURTBUILD:c23-->') || !src.includes('var BUILD = "c23";')) throw new Error('배지');
   const sw = fs.readFileSync(path.join(__dirname, '..', 'ps_court', 'ps_court_sw.js'), 'utf8');
-  if (!sw.includes("const CACHE = 'ps-court-v56';")) throw new Error('SW');
+  if (!sw.includes("const CACHE = 'ps-court-v57';")) throw new Error('SW');
 });
 console.log(fail ? `\n${fail}개 실패` : '\n전부 통과');
 process.exit(fail ? 1 : 0);

@@ -38,7 +38,7 @@ const body = (name) => {
 const FNS = ['selectMatch', 'fetchFreshMatch', 'syncMatchRow', 'showTeamStep', 'parApplyOn', 'parStateOf',
   'parApplyLocked', 'renderParToggle', 'goParStep', 'renderParStep', 'chooseParApply', 'replayDifferentPair',
   'goToScore', 'goBack', 'applyTeams', 'psPhoto', 'psName', 'psAirName', 'psAirPhoto',
-  'parSkipNote', 'saveConfirmText', 'parDoneLine', 'showDonePar', 'showDone', 'saveMatch', 'psEsc', 'psDenied'];
+  'parSkipNote', 'saveConfirmText', 'parDoneLine', 'showDonePar', 'showDone', 'saveMatch', 'psEsc', 'psDenied', 'tbId'];
 
 // 새 매치의 PAR 칸 — 진짜 서버(backend utils/leagueMatchType.newMatchParFields)와 같은 모양(c16).
 // 켬 리그(기본) = 태블릿의 '켬' 그대로, 끔 리그 = '반영 안 함'. 모노repo 에선 아래 ⑫ 가 백엔드 함수와 대조한다.
@@ -124,6 +124,7 @@ function makeTablet(srv, rows, opts = {}) {
     const document = ctx.document;
     let curStep = 1, allMatches = ctx.rows, leagueMatchesById = {};
     let selectedMatch = null, selectedLeague = null;
+    let tabletPlace = { centerId: '', centerName: '', courtId: '', courtLabel: '' };
     let teamA = [], teamB = [], teamAAir = [], teamBAir = [], teamAIds = [], teamBIds = [], teamAPar = [], teamBPar = [], teamAPhotos = [], teamBPhotos = [];
     let sets = [{a:0,b:0}], curSet = 0, phase = 'playing', matchNum = 0;
     ${src.match(/let parDecidedFor = null;[^\n]*/)[0]}
@@ -560,10 +561,10 @@ const curBtn = (html) => (/class="par-opt (on|off) current"/.exec(html) || [])[1
     }
   });
 
-  await t('빌드 배지 c22 · BUILD · SW v56 같이', () => {
+  await t('빌드 배지 c23 · BUILD · SW v57 같이', () => {
     const sw = fs.readFileSync(path.join(__dirname, '..', 'ps_court', 'ps_court_sw.js'), 'utf8');
-    assert(src.includes('<!--COURTBUILD:c22-->') && src.includes('var BUILD = "c22";') && src.includes('>앱 c22</div>'), '배지');
-    assert(sw.includes("const CACHE = 'ps-court-v56';"), 'SW');
+    assert(src.includes('<!--COURTBUILD:c23-->') && src.includes('var BUILD = "c23";') && src.includes('>앱 c23</div>'), '배지');
+    assert(sw.includes("const CACHE = 'ps-court-v57';"), 'SW');
   });
 
   console.log(fails ? `\n실패 ${fails}건\n` : '\n전부 통과\n');
