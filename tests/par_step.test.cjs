@@ -561,10 +561,10 @@ const curBtn = (html) => (/class="par-opt (on|off) current"/.exec(html) || [])[1
     }
   });
 
-  await t('빌드 배지 c23 · BUILD · SW v57 같이', () => {
+  await t('빌드 배지 c24 · BUILD · SW v58 같이', () => {
     const sw = fs.readFileSync(path.join(__dirname, '..', 'ps_court', 'ps_court_sw.js'), 'utf8');
-    assert(src.includes('<!--COURTBUILD:c23-->') && src.includes('var BUILD = "c23";') && src.includes('>앱 c23</div>'), '배지');
-    assert(sw.includes("const CACHE = 'ps-court-v57';"), 'SW');
+    assert(src.includes('<!--COURTBUILD:c24-->') && src.includes('var BUILD = "c24";') && src.includes('>앱 c24</div>'), '배지');
+    assert(sw.includes("const CACHE = 'ps-court-v58';"), 'SW');
   });
 
   console.log(fails ? `\n실패 ${fails}건\n` : '\n전부 통과\n');

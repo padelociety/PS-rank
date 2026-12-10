@@ -834,7 +834,7 @@ body {
                             하이라이트 [직전 랠리](앱 + 인스타 자동) · [60초](앱만) 두 개.
            c22(2026-11-17): 자유 라이브 — 팀 A·B 칸 대신 유튜브 제목 한 칸 · [📅 오늘 날짜(요일)]·[개인 레슨]·[PSA 그룹 레슨]·
                             센터 코치 버튼('OOO 코치') · 60분. -->
-      <!--COURTBUILD:c23--><div id="app-build" style="font-size:10px;font-weight:700;color:var(--text-dim);margin-bottom:4px;letter-spacing:.5px">앱 c23</div>
+      <!--COURTBUILD:c24--><div id="app-build" style="font-size:10px;font-weight:700;color:var(--text-dim);margin-bottom:4px;letter-spacing:.5px">앱 c24</div>
       <div class="step-indicator" id="step-label">STEP 1 / 4</div>
       <div class="step-dots">
         <div class="step-dot active" id="dot-1"></div>
@@ -3497,7 +3497,7 @@ if ('serviceWorker' in navigator) {
 -->
 <script>
 (function () {
-  var BUILD = "c23";   // ⚠️ 배포마다 위 <!--COURTBUILD:xx--> 와 함께 올릴 것
+  var BUILD = "c24";   // ⚠️ 배포마다 위 <!--COURTBUILD:xx--> 와 함께 올릴 것
   var el = document.getElementById('app-build');
   if (el) el.textContent = '앱 ' + BUILD;
 
@@ -3545,7 +3545,10 @@ const firebaseConfig = {
 
 const app = initializeApp(firebaseConfig);
 const db = getDatabase(app);
-const sbRef = ref(db, 'scoreboard');
+// c24(2026-12-10): 코트별 점수판 칸 — 이 태블릿 자리(c23)에서 코트를 골랐으면 'scoreboards/<코트 id>'(그 코트 TV 가 tv.html?court=<코트 id> 로 본다) · 안 골랐으면 예전 공용 칸.
+// sbPathOf 는 pwa-scoreboard 의 tv.html · obs.html · index.html · 대회 앱과 같은 글자다.
+  function sbPathOf(key) { return /^[a-f0-9]{24}$/.test(String(key || '')) ? 'scoreboards/' + key : 'scoreboard'; }
+const sbRefNow = () => ref(db, sbPathOf((typeof tabletPlace !== 'undefined' && tabletPlace && tabletPlace.courtId) || ''));
 
 const connRef = ref(db, '.info/connected');
 onValue(connRef, snap => {
@@ -3586,7 +3589,7 @@ window.syncToFirebase = function({ title, nameA, nameB, setsA, setsB, gameA, gam
     S.gamelog = []; S.startedAt = 0;
     if (typeof deuceLimit === 'number') S.deuceLimit = deuceLimit;
   }
-  update(sbRef, S).then(() => {
+  update(sbRefNow(), S).then(() => {
     if(el) el.textContent = `🟢 동기화됨 (${gameA ?? 0}–${gameB ?? 0})`;
   }).catch(err => {
     if(el) el.textContent = '🔴 오류: ' + err.message;
@@ -3596,7 +3599,7 @@ window.syncToFirebase = function({ title, nameA, nameB, setsA, setsB, gameA, gam
 // 스코어보드 표시/숨김만 원격 토글 (OBS tv.html이 scoreboard.visible을 읽어 페이드).
 //  경기 종료·이탈 시 false → 오버레이에서 스코어보드 사라짐. (점수 데이터는 유지)
 window.setScoreboardVisible = function(v) {
-  update(sbRef, { visible: !!v }).catch(() => {});
+  update(sbRefNow(), { visible: !!v }).catch(() => {});
 };
 </script>
 </body>
