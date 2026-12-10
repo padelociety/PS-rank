@@ -387,12 +387,12 @@ bid8 = r.get_json()['broadcast_id']
 real_end = ss.youtube.end_broadcast
 answers = [False, True]
 ss.youtube.end_broadcast = lambda b: answers.pop(0) if answers else True
-ss.END_RETRY_DELAYS = (0.05,)
+ss.END_RETRY_DELAYS = (1.0,)  # 1초 — 0.05초면 느린 CI 에서 확인하기 전에 다시 끝내기가 먼저 돌아 기록이 비었다(2026-12-06)
 r = cl.post('/stop-stream', json={'matchId': 'm8'}).get_json()
 check(any('YouTube' in w for w in (r.get('warnings') or [])), '못 끝냈으면 태블릿에 경고(서버가 다시 해 봐요)', r)
 rec = ss._live_file_read()
 check(bid8 in rec['pending_end'] and rec['current'] is None, "못 끝낸 방송은 '다시 끝낼 것' 에 남는다", rec)
-for _ in range(40):
+for _ in range(80):
     if not os.path.exists(ss.LIVE_FILE):
         break
     time.sleep(0.05)
