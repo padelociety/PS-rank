@@ -17,8 +17,12 @@
     "_설명": "썸네일 선수 사진을 받아도 되는 호스트(https 만). 빼면 api · dev.api.padelsociety.co.kr.",
     "photo_hosts": ["api.padelsociety.co.kr", "dev.api.padelsociety.co.kr"]
   },
+  "server": {
+    "_설명": "이 서버가 여는 포트(빼면 5000). 한 PC 에서 코트마다 서버를 따로 돌리면 폴더마다 다르게 — 코트 1 = 5000 · 코트 2 = 5001. 태블릿은 http://PC-IP:포트 로 연다.",
+    "port": 5000
+  },
   "obs": {
-    "_설명": "OBS Studio → 도구 → WebSocket 서버 설정에서 확인",
+    "_설명": "OBS Studio → 도구 → WebSocket 서버 설정에서 확인. 코트마다 OBS 를 따로(포터블) 띄우면 포트도 따로 — 4455 · 4456. 포터블 OBS 면 config_dir 에 그 폴더의 config\\obs-studio 경로.",
     "host": "localhost",
     "port": 4455,
     "password": "여기에_OBS_비밀번호",

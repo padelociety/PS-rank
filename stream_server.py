@@ -10,7 +10,7 @@ ps_court.html에서 '스코어 입력' 버튼을 누르면:
   python stream_server.py
   (또는 start_server.bat 더블클릭)
 
-포트: 5000
+포트: 5000 (config.json 의 server.port 로 바꾼다 — 한 PC 에서 코트마다 서버를 따로 돌릴 때 5000 · 5001)
 """
 
 import atexit
@@ -87,8 +87,18 @@ app = Flask(__name__)
 #    끄고 [무효] 를 붙일 수 있었다. 출처는 목록으로 좁히고, 바꾸는 요청은 운영자 로그인을 확인한다(아래).
 #    이 서버 자기 주소(localhost:5000)는 config 의 목록과 상관없이 늘 넣는다 — 옛 config.json 예시엔
 #    github.io · localhost:3000 둘뿐이라 그대로 쓰면 PC 브라우저에서 연 태블릿 페이지가 막힌다.
-_SELF_ORIGINS = ['http://localhost:5000', 'http://127.0.0.1:5000',
-                 'https://localhost:5000', 'https://127.0.0.1:5000']
+# 2026-12-11: 포트를 config.json 의 server.port 로 고른다(빼면 5000) — 2호점처럼 한 PC 에 코트 두 면이면
+#   폴더를 둘로 나눠 서버도 둘(5000 · 5001), OBS 도 둘(포터블 · WebSocket 4455 · 4456) 돌린다.
+def server_port_of(cfg):
+    try:
+        p = int(((cfg or {}).get('server') or {}).get('port') or 5000)
+    except (TypeError, ValueError):
+        return 5000
+    return p if 1024 <= p <= 65535 else 5000
+
+
+SERVER_PORT = server_port_of(config)
+_SELF_ORIGINS = [f'{s}://{h}:{SERVER_PORT}' for s in ('http', 'https') for h in ('localhost', '127.0.0.1')]
 CORS_ORIGINS = list(dict.fromkeys(
     [str(o).rstrip('/') for o in (config.get('cors_origins') or [
         'https://padelociety.github.io',
@@ -2307,13 +2317,13 @@ if __name__ == '__main__':
     print("=" * 60)
     if ssl_ctx:
         print(f"  ✅ HTTPS 모드 (mkcert 인증서 감지)")
-        print(f"  이 PC에서:   {scheme}://localhost:5000")
-        print(f"  테블릿에서:  {scheme}://{lan_ip}:5000   ← 이 주소로 열어주세요")
+        print(f"  이 PC에서:   {scheme}://localhost:{SERVER_PORT}")
+        print(f"  테블릿에서:  {scheme}://{lan_ip}:{SERVER_PORT}   ← 이 주소로 열어주세요")
         print(f"  PWA 설치:    주소창 옆 설치 아이콘 또는 공유>홈화면 추가")
     else:
         print(f"  ⚠️  HTTP 모드 (PWA 미지원 — HTTPS 사용 권장)")
-        print(f"  이 PC에서:   http://localhost:5000")
-        print(f"  테블릿에서:  http://{lan_ip}:5000")
+        print(f"  이 PC에서:   http://localhost:{SERVER_PORT}")
+        print(f"  테블릿에서:  http://{lan_ip}:{SERVER_PORT}")
         print()
         print("  HTTPS(PWA) 설정 방법:")
         print("    1) mkcert 설치: https://github.com/FiloSottile/mkcert/releases")
@@ -2338,5 +2348,5 @@ if __name__ == '__main__':
     _rec.daemon = True
     _rec.start()
 
-    app.run(host='0.0.0.0', port=5000, debug=False, threaded=True,
+    app.run(host='0.0.0.0', port=SERVER_PORT, debug=False, threaded=True,
             ssl_context=ssl_ctx if ssl_ctx else None)

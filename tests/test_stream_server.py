@@ -692,6 +692,11 @@ def main():
         check(not r.headers.get('Access-Control-Allow-Origin'), '다른 출처엔 CORS 를 열지 않는다(예전 *)')
         check('https://obs.padelsociety.co.kr' in ss.CORS_ORIGINS and 'http://localhost:5000' in ss.CORS_ORIGINS,
               '기본 허용 출처에 obs 터널·이 서버 자기 주소')
+        # 2026-12-11 — 포트는 config.json server.port(한 PC 에 코트마다 서버 하나 · 2호점 5000·5001)
+        check(ss.SERVER_PORT == 5000, '포트를 안 적으면 5000')
+        check(ss.server_port_of({'server': {'port': 5001}}) == 5001, 'server.port 5001')
+        check(ss.server_port_of({'server': {'port': '80'}}) == 5000 and ss.server_port_of({'server': {'port': 'x'}}) == 5000,
+              '이상한 포트(1024 아래·글자)는 5000')
 
         # 끄는 스위치 — 점검용
         ss.CONTROL_AUTH_ENABLED = False
