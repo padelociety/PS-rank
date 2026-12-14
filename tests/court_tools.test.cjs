@@ -125,9 +125,9 @@ const body = (name) => {
     if (!toasts.some((m) => m.includes('[무효] 를 붙여요'))) throw new Error('성공 안내 없음: ' + JSON.stringify(toasts));
   });
 
-  await t('빌드 배지 c24 · BUILD · SW v58 같이', () => {
-    if (!src.includes('<!--COURTBUILD:c24-->') || !src.includes('var BUILD = "c24";')) throw new Error('배지');
-    if (!sw.includes("const CACHE = 'ps-court-v58';")) throw new Error('SW');
+  await t('빌드 배지 c25 · BUILD · SW v59 같이', () => {
+    if (!src.includes('<!--COURTBUILD:c25-->') || !src.includes('var BUILD = "c25";')) throw new Error('배지');
+    if (!sw.includes("const CACHE = 'ps-court-v59';")) throw new Error('SW');
   });
 
   console.log(fails ? `\n실패 ${fails}건\n` : '\n전부 통과\n');

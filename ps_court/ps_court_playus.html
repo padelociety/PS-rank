@@ -503,6 +503,7 @@ body {
   justify-content: center;
   gap: clamp(12px,2vh,24px);
   padding: clamp(16px,2.5vh,32px) clamp(12px,2vw,20px);
+  min-width: 0; /* c25 — 칸이 좁아도 옆 팀을 밀어내지 않는다 */
 }
 .score-side.side-a { border-color: rgba(var(--gold-rgb),0.4); }
 .score-side.side-b { border-color: rgba(var(--warm-rgb),0.35); }
@@ -516,7 +517,7 @@ body {
 .score-side.side-b .score-side-name { color: var(--gold); }
 .score-big {
   font-family: 'IBM Plex Sans KR',system-ui,sans-serif;
-  font-size: clamp(72px,15vw,160px);
+  font-size: clamp(56px,min(15vw,18vh),160px);
   line-height: 1;
   color: var(--text);
 }
@@ -527,12 +528,12 @@ body {
   gap: 16px;
 }
 .score-btn {
-  width: clamp(80px,16vw,160px); height: clamp(80px,16vw,160px);
+  width: clamp(56px,min(14vw,15vh),150px); height: clamp(56px,min(14vw,15vh),150px);
   border-radius: var(--radius);
   border: 1px solid var(--border);
   background: var(--surface2);
   color: var(--text);
-  font-size: clamp(44px,8vw,80px);
+  font-size: clamp(32px,min(8vw,8vh),80px);
   font-weight: 700;
   cursor: pointer;
   display: flex; align-items: center; justify-content: center;
@@ -542,7 +543,7 @@ body {
   user-select: none;
 }
 .score-btn:active { transform: scale(0.92); background: var(--surface3); }
-.score-btn.plus { background: var(--surface3); font-size: clamp(42px,8vw,80px); }
+.score-btn.plus { background: var(--surface3); font-size: clamp(32px,min(8vw,8vh),80px); }
 
 /* ── 푸터 버튼 ── */
 .footer {
@@ -701,6 +702,23 @@ body {
 .hl-cam-btn.alert { border-color:var(--gold); color:var(--gold); }
 .hl-cam-btn.busy { opacity:.6; pointer-events:none; }
 @media (max-width: 820px) { .hl-rail { flex-basis:140px; padding:12px 8px; } .hl-rail-btn { font-size:17px; padding:16px 0; } }
+/* c25(2026-12-14 · 사용자 "비율안맞아, 뭐로 켜도 비율맞게") — 세로로 세웠거나 좁은 화면이면 레일이 오른쪽 칸을 먹어
+   점수 화면 오른쪽 팀의 [+] 가 잘렸다 → 레일을 아래 한 줄로 눕힌다(버튼·상태는 그대로 · 설명 글만 뺀다). */
+@media (orientation: portrait), (max-width: 900px) {
+  .body-row { flex-direction: column; }
+  .hl-rail {
+    flex: 0 0 auto; border-left: none; border-top: 1px solid var(--border);
+    flex-direction: row; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 12px;
+  }
+  .hl-rail-title { font-size: 15px; display: flex; align-items: center; gap: 4px; }
+  .hl-rail-title span { display: inline; font-size: 20px; margin: 0; }
+  .hl-rail-sub { display: none; }
+  .hl-rail-btn { flex: 1 1 120px; width: auto; font-size: 16px; padding: 10px 6px; }
+  .hl-rail-btn small { display: inline; margin: 0 0 0 6px; }
+  .hl-rail .hl-rail-ig { flex: 0 1 auto; width: auto; padding: 10px 12px; }
+  .hl-rail .hl-cam-btn { flex: 0 1 auto; width: auto; padding: 8px 10px; }
+  .hl-rail-state { margin-top: 0; flex: 1 1 100%; }
+}
 
 /* ── 자유 라이브 카드 (STEP 1 상단) — 리그 매치가 없어도 방송·하이라이트 ── */
 .free-live {
@@ -834,7 +852,7 @@ body {
                             하이라이트 [직전 랠리](앱 + 인스타 자동) · [60초](앱만) 두 개.
            c22(2026-11-17): 자유 라이브 — 팀 A·B 칸 대신 유튜브 제목 한 칸 · [📅 오늘 날짜(요일)]·[개인 레슨]·[PSA 그룹 레슨]·
                             센터 코치 버튼('OOO 코치') · 60분. -->
-      <!--COURTBUILD:c24--><div id="app-build" style="font-size:10px;font-weight:700;color:var(--text-dim);margin-bottom:4px;letter-spacing:.5px">앱 c24</div>
+      <!--COURTBUILD:c25--><div id="app-build" style="font-size:10px;font-weight:700;color:var(--text-dim);margin-bottom:4px;letter-spacing:.5px">앱 c25</div>
       <div class="step-indicator" id="step-label">STEP 1 / 4</div>
       <div class="step-dots">
         <div class="step-dot active" id="dot-1"></div>
@@ -3497,7 +3515,7 @@ if ('serviceWorker' in navigator) {
 -->
 <script>
 (function () {
-  var BUILD = "c24";   // ⚠️ 배포마다 위 <!--COURTBUILD:xx--> 와 함께 올릴 것
+  var BUILD = "c25";   // ⚠️ 배포마다 위 <!--COURTBUILD:xx--> 와 함께 올릴 것
   var el = document.getElementById('app-build');
   if (el) el.textContent = '앱 ' + BUILD;
 
