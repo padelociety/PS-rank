@@ -852,7 +852,7 @@ body {
                             하이라이트 [직전 랠리](앱 + 인스타 자동) · [60초](앱만) 두 개.
            c22(2026-11-17): 자유 라이브 — 팀 A·B 칸 대신 유튜브 제목 한 칸 · [📅 오늘 날짜(요일)]·[개인 레슨]·[PSA 그룹 레슨]·
                             센터 코치 버튼('OOO 코치') · 60분. -->
-      <!--COURTBUILD:c25--><div id="app-build" style="font-size:10px;font-weight:700;color:var(--text-dim);margin-bottom:4px;letter-spacing:.5px">앱 c25</div>
+      <!--COURTBUILD:c26--><div id="app-build" style="font-size:10px;font-weight:700;color:var(--text-dim);margin-bottom:4px;letter-spacing:.5px">앱 c26</div>
       <div class="step-indicator" id="step-label">STEP 1 / 4</div>
       <div class="step-dots">
         <div class="step-dot active" id="dot-1"></div>
@@ -1281,6 +1281,10 @@ async function loadTabletPlaces() {
   try {
     const r = await psFetch('/league/court-tablet/places');
     tabletPlaces = (r && r.data && r.data.centers) || [];
+    if (r && r.data && Array.isArray(r.data.hqCenterIds)) {
+      _hqCenterIds = r.data.hqCenterIds.map(String);
+      try { localStorage.setItem('ps_hq_centers', JSON.stringify(_hqCenterIds)); } catch (_) {}
+    }
     if (st) st.textContent = tabletPlaces.length ? '고르면 그 코트의 매치만 보여요(이 태블릿에 기억)' : '이 계정으로 고를 수 있는 센터가 없어요';
     if (!tabletPlace.centerId && tabletPlaces.length === 1) {
       saveTabletPlace({ centerId: tabletPlaces[0]._id, centerName: tabletPlaces[0].name, courtId: '', courtLabel: '' });
@@ -2558,6 +2562,27 @@ function streamAuthFail(res, data) {
 
 let _streamActive = false;
 let _streamServerOnline = false;
+// ── c26(2026-12-14 · 사용자 "PS에서 하는 리그 태블릿으로 점수 입력 시작하면 빠쏘 1호점 라이브 시작되면서 빈 코트 화면") ──
+// 방송 PC 는 **자기 센터 코트**만 찍는다. 다른 센터 태블릿·매치가 이 방송 PC 를 켜면 엉뚱한 코트(빈 코트)가 유튜브로 나간다.
+// 방송 PC 의 센터 = /health center_id → 비면 서버 본점(places 의 hqCenterIds · 기기에 기억). 모르면(옛 서버) 예전처럼 막지 않는다.
+let _hqCenterIds = (function () {
+  try { const v = JSON.parse(localStorage.getItem('ps_hq_centers') || 'null'); return Array.isArray(v) ? v.map(String) : null; } catch (_) { return null; }
+})();
+function streamPcCenters() {
+  if (_flCenterId) return [_flCenterId];
+  return _hqCenterIds && _hqCenterIds.length ? _hqCenterIds : null;
+}
+/** 이 센터가 방송 PC 의 센터가 **아닌 게 확실**하면 true — 센터나 방송 PC 센터를 모르면 false. */
+function otherCenterThanStreamPc(centerId) {
+  const pc = streamPcCenters();
+  return !!(centerId && pc && !pc.includes(String(centerId)));
+}
+/** 매치 센터 — 매치에 적힌 센터가 리그 센터면 그것, 아니면 주 센터(tabletMatchView · 서버 matchCenterIdOf 와 같다). */
+function matchCenterOf(m, lg) {
+  const centers = tbLeagueCenters(lg);
+  const own = tbId(m && m.centerId);
+  return own && centers.includes(own) ? own : (centers[0] || '');
+}
 let _watchUrl = null;
 let _bufferReady = false;  // OBS 리플레이 버퍼 대기중 → 라이브 아니어도 하이라이트 가능
 // 진행 중인 방송의 모드 — 'league'(리그 매치) | 'free'(자유 라이브) | ''(없음). 서버 /health 가 준다.
@@ -2624,6 +2649,7 @@ function _updateStreamStatus(state) {
     live:     { text: '🔴 LIVE', color: '#E53E3E' },
     starting: { text: '⏳ 라이브 시작 중...', color: 'var(--gold)' },
     error:    { text: '⚠️ 스트리밍 오류', color: 'var(--red)' },
+    otherCenter: { text: '📡 이 센터는 라이브 없음(방송 PC 가 다른 센터)', color: 'var(--text-dim)' },
   };
   const info = map[state] || map.offline;
   // 어느 경기 방송인지 같이 적는다 — 태블릿이 Match 41 인데 'LIVE · Match 39' 면 한눈에 보인다.
@@ -2941,6 +2967,14 @@ async function checkStreamServer() {
       _watchUrl = data.watch_url;
       _bufferReady = !!data.buffer_ready;
       _flCenterId = String(data.center_id || '');   // c22 — 자유 라이브 코치 버튼이 이 센터 코치를 읽는다(옛 서버면 '' = 본점)  // 상태 갱신 후 버튼 노출 판단
+      // c26 — 이 태블릿 자리가 방송 PC 와 다른 센터면 방송·하이라이트를 통째로 끈다(빈 코트가 나가지 않게).
+      if (otherCenterThanStreamPc(tabletPlace.centerId)) {
+        _streamServerOnline = false;
+        _bufferReady = false;
+        _streamActive = false;
+        _updateStreamStatus('otherCenter');
+        return;
+      }
       // 진행 중인 방송의 정체 — 태블릿이 꺼졌다 켜져도 자유 라이브 카드가 그대로 살아난다.
       _liveMode = data.streaming ? (data.mode || 'league') : '';
       _liveEndsAt = data.streaming ? (data.ends_at || null) : null;
@@ -2995,6 +3029,12 @@ async function _startStreamOnce(forMatch, startedFor, rec) {
   // 기다리는 사이 그 매치를 떠났으면(목록·다른 매치) 켜지 않는다.
   // ⚠️ **id 로** 본다 — 팀 다시뽑기·PAR 저장 응답이 같은 매치를 새 객체로 갈아 끼운다(그때 켜기를 건너뛰면 안 된다).
   if ((selectedMatch ? String(selectedMatch._id) : '') !== startedFor) return;
+  // c26 — 다른 센터 매치는 이 방송 PC 를 켜지 않는다(자리를 안 정한 태블릿도 매치 센터로 막는다).
+  if (otherCenterThanStreamPc(matchCenterOf(forMatch, selectedLeague))) {
+    console.log('다른 센터 매치 — 이 방송 PC(다른 센터 코트) 라이브를 켜지 않음');
+    showToast('이 매치는 방송 PC 가 없는 센터라 라이브 없이 진행해요');
+    return;
+  }
   if (!_streamServerOnline) {
     console.log('스트리밍 서버 꺼짐 — 스트리밍 없이 진행');
     return;
@@ -3515,7 +3555,7 @@ if ('serviceWorker' in navigator) {
 -->
 <script>
 (function () {
-  var BUILD = "c25";   // ⚠️ 배포마다 위 <!--COURTBUILD:xx--> 와 함께 올릴 것
+  var BUILD = "c26";   // ⚠️ 배포마다 위 <!--COURTBUILD:xx--> 와 함께 올릴 것
   var el = document.getElementById('app-build');
   if (el) el.textContent = '앱 ' + BUILD;
 

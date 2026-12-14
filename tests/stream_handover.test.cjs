@@ -44,6 +44,8 @@ function tablet(ctx) {
     const setTimeout = (fn) => { ctx.timers.push(fn); return 0; };
     function _hideWatchBtn() {} function _showWatchBtn() {} function renderHlRail() {} function renderFreeLive() {}
     function showToast(m) { ctx.toasts.push(m); }
+    // c26 센터 판정은 tests/stream_center.test.cjs 가 따로 본다 — 여기선 늘 같은 센터.
+    function otherCenterThanStreamPc() { return false; } function matchCenterOf() { return ''; }
     function checkStreamServer() { ctx.healthChecks = (ctx.healthChecks || 0) + 1; }
     const document = { getElementById: (id) => (ctx.els[id] = ctx.els[id] || { textContent: '', style: {} }) };
     ${src.match(/var _stopping = null;[^\n]*/)[0]}
