@@ -10,7 +10,7 @@
 | OBS WebSocket 포트 | 4455 | 4456 |
 | 방송 서버 폴더 | `C:\dev\PS-rank-court1` | `C:\dev\PS-rank-court2` |
 | 방송 서버 포트(`config.json` `server.port`) | 5000 | 5001 |
-| 태블릿이 여는 주소 | `http://<PC IP>:5000` | `http://<PC IP>:5001` |
+| 태블릿이 여는 주소 | `https://psa1.padelsociety.co.kr` (예비 `http://<PC IP>:5000`) | `https://psa2.padelsociety.co.kr` (예비 `http://<PC IP>:5001`) |
 | OBS 띄우는 작업(`obs.obs_task`) | `PS-OBS-Court1` | `PS-OBS-Court2` |
 
 ⚠️ 1호점 방송 PC 는 그대로다(한 벌 · 5000 · 4455). 아래는 2호점 PC 에서만.
@@ -66,7 +66,8 @@
 5. 방화벽: 인바운드 TCP 5000·5001 허용(태블릿이 같은 와이파이에서 붙는다).
 
 ### B-3. 태블릿(코트마다)
-1. 태블릿 크롬에서 **`http://<PC IP>:5000`**(코트 1) / **`:5001`**(코트 2)을 연다 — 방송 서버가 태블릿 페이지를 직접 준다(같은 출처라 따로 주소를 안 넣는다).
+1. **고정 주소를 붙인다 → `ADD_CENTER_BROADCAST.md`**(DNS · 터널 · VPS 등록 — 그 뒤 태블릿은 `https://psa1.padelsociety.co.kr` / `psa2` 를 연다 · 앱 설치 가능).
+   붙이기 전·인터넷이 끊겼을 때 예비: 태블릿 크롬에서 **`http://<PC IP>:5000`**(코트 1) / **`:5001`**(코트 2)을 연다 — 방송 서버가 태블릿 페이지를 직접 준다(같은 출처라 따로 주소를 안 넣는다).
    PC IP 는 서버 창 첫 줄 '테블릿에서:' 에 찍힌다. 공유기에서 PC IP 를 고정해 둔다.
 2. 운영자 로그인: **PSA 에 묶인 코트 태블릿 계정**(아래 B-4).
 3. ⚙ 설정 › **이 태블릿 자리 — 센터 · 코트**: 아카데미 · 코트 1(또는 2) → 그 센터·코트의 리그 매치만 보인다(코트 미정 매치는 칩으로 같이).
@@ -86,5 +87,5 @@ node scripts/operator_centers.js --email <태블릿 계정> --set <PSA 센터 id
 
 ### 알고 둔 것
 - `setup/setup_livestream_pc.ps1`·`check_livestream_pc.ps1` 은 한 벌(5000·4455·`PS-OBS-Studio`) 기준이다 — 두 벌은 위 순서대로 손으로.
-- `obs.padelsociety.co.kr` 터널은 1호점 PC 하나만 가리킨다. 2호점은 같은 와이파이 안에서 `http://PC-IP:포트` 로 쓴다(밖에서 원격으로 켜는 길은 없다).
+- `obs.padelsociety.co.kr` 터널은 1호점 PC 하나만 가리킨다. 2호점은 코트마다 고정 주소(`psa1`·`psa2.padelsociety.co.kr`)를 붙인다 — **`ADD_CENTER_BROADCAST.md`**(2026-12-15 키트). 붙이면 밖에서도(폰으로) 그 주소를 열어 운영자 로그인 뒤 쓸 수 있다.
 - PS-rank 를 고치면 두 폴더 모두 `git pull` + 서버 재시작(방송 중 금지).
