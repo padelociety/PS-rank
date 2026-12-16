@@ -62,7 +62,19 @@
    - 유튜브 제목·카테고리 등 나머지는 1호점 `config.json` 과 같게.
 3. 유튜브 연결: 1호점 방송 PC 의 `client_secrets.json` 을 두 폴더에 복사 → 각 폴더에서 한 번 `python stream_server.py` 를 띄워 브라우저 로그인(같은 채널) — `youtube_token.pickle` 이 생긴다.
    (1호점의 `youtube_token.pickle` 을 복사해도 된다 — 같은 채널이면.)
-4. 작업 스케줄러에 서버 두 개(로그온 시 · 시작 위치 = 각 폴더): `python stream_server.py`.
+4. 작업 스케줄러에 서버 두 개(로그온 시) — **`run_stream_server.ps1` 로 띄운다**(로그가 `logs\stream_server_날짜.log` 에 남고, 서버가 죽으면 10초 뒤 다시 켠다).
+   `python stream_server.py` 를 직접 걸면 로그가 어디에도 안 남는다(2026-12-16 PSA — 라이브 실패 이유를 못 찾았다). 관리자 PowerShell:
+   ```
+   foreach ($n in 1,2) {
+     $dir = "C:\dev\PS-rank-court$n"
+     $a = New-ScheduledTaskAction -Execute powershell.exe -Argument "-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$dir\setup\run_stream_server.ps1`" -RepoDir `"$dir`""
+     $t = New-ScheduledTaskTrigger -AtLogOn -User "$env:USERDOMAIN\$env:USERNAME"
+     $s = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit ([TimeSpan]::Zero) -MultipleInstances IgnoreNew
+     Register-ScheduledTask -TaskName "PS-StreamServer-Court$n" -Action $a -Trigger $t -Settings $s -User "$env:USERDOMAIN\$env:USERNAME" -RunLevel Highest -Force
+   }
+   ```
+   예전에 `python stream_server.py` 로 걸어 둔 작업은 **사용 안 함**으로 바꾸고(둘이 같은 포트를 잡으려 다툰다) 떠 있는 서버 창을 닫은 뒤 `Start-ScheduledTask PS-StreamServer-Court1`·`…Court2` — 방송 중엔 하지 말 것.
+   로그 보기: `Get-Content C:\dev\PS-rank-court1\logs\stream_server_*.log -Tail 50` · 마지막 라이브 시작 실패는 `http://localhost:5000/health` 의 `last_start_error` 에도 있다.
 5. 방화벽: 인바운드 TCP 5000·5001 허용(태블릿이 같은 와이파이에서 붙는다).
 
 ### B-3. 태블릿(코트마다)

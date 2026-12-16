@@ -60,6 +60,24 @@ def _err_has(e: Exception, word: str) -> bool:
     return word in str(body) or word in str(e)
 
 
+def is_network_error(e: Exception) -> bool:
+    """연결이 끊겼거나 닿지 않은 오류인가(유튜브가 답한 HttpError 가 아니다) — 새 연결로 다시 보낼 만한 것.
+    ssl.SSLError('EOF occurred in violation of protocol') · ConnectionError · 시간 초과 · httplib2 연결 오류."""
+    if type(e).__name__ == 'HttpError':
+        return False
+    import socket
+    import ssl
+    if isinstance(e, (ssl.SSLError, ConnectionError, socket.timeout, TimeoutError)):
+        return True
+    try:
+        import httplib2
+        if isinstance(e, httplib2.HttpLib2Error):
+            return True
+    except ImportError:
+        pass
+    return isinstance(e, OSError)
+
+
 class YouTubeAPI:
     def __init__(self, config: dict):
         self.config = config.get('youtube', {})
@@ -124,6 +142,24 @@ class YouTubeAPI:
             self.youtube = build('youtube', 'v3', credentials=creds)
             logger.info("✅ YouTube API 클라이언트 초기화 완료")
 
+    # ── 끊긴 연결 다시 붙기 ───────────────────────────────────────
+    def _call(self, make):
+        """make(youtube) 가 만든 요청을 보낸다. 연결이 끊겨 있었으면(네트워크 오류) 클라이언트를 새로 만들어
+        **한 번 더** 보낸다(_lock 안에서 부른다).
+        ⚠️ 2026-12-16 PSA 매치 336: 낮 방송 뒤 4시간 쉬는 사이 유튜브와의 연결(httplib2 가 다시 쓰는 연결 하나)이
+           끊겨 있었고, 다음 [매치 시작]의 방송 만들기가 'EOF occurred in violation of protocol' 로 바로 실패했다 —
+           라이브가 안 켜졌다. 끊긴 연결은 요청이 유튜브에 닿기 전에 실패하므로 새 연결로 한 번 더 보내도 된다.
+           유튜브가 답한 오류(HttpError — 권한·한도 등)는 다시 보내지 않는다."""
+        try:
+            return make(self.youtube).execute()
+        except Exception as e:
+            if not is_network_error(e):
+                raise
+            logger.warning(f"⚠️ 유튜브 연결이 끊겨 있었어요({e}) — 새로 연결해 한 번 더 보냅니다")
+            self.youtube = None
+            self._ensure_auth()
+            return make(self.youtube).execute()
+
     # ── 방송 생성 ─────────────────────────────────────────────────
     def create_broadcast_and_stream(self, title: str, description: str) -> tuple:
         """
@@ -140,7 +176,7 @@ class YouTubeAPI:
 
             # 1. 방송 객체 생성
             logger.info(f"📡 YouTube 방송 생성 중: {title}")
-            broadcast = self.youtube.liveBroadcasts().insert(
+            broadcast = self._call(lambda yt: yt.liveBroadcasts().insert(
                 part='snippet,status,contentDetails',
                 body={
                     'snippet': {
@@ -164,12 +200,12 @@ class YouTubeAPI:
                         'enableDvr': True,
                     },
                 }
-            ).execute()
+            ))
             broadcast_id = broadcast['id']
             logger.info(f"✅ 방송 ID: {broadcast_id}")
 
             # 2. 스트림(RTMP 엔드포인트) 생성
-            stream = self.youtube.liveStreams().insert(
+            stream = self._call(lambda yt: yt.liveStreams().insert(
                 part='snippet,cdn',
                 body={
                     'snippet': {'title': title},
@@ -179,18 +215,18 @@ class YouTubeAPI:
                         'resolution': 'variable',
                     },
                 }
-            ).execute()
+            ))
             stream_id = stream['id']
             rtmp_url = stream['cdn']['ingestionInfo']['ingestionAddress']
             stream_key = stream['cdn']['ingestionInfo']['streamName']
             logger.info(f"✅ 스트림 키 발급됨 ({rtmp_url})")
 
             # 3. 방송에 스트림 바인딩
-            self.youtube.liveBroadcasts().bind(
+            self._call(lambda yt: yt.liveBroadcasts().bind(
                 part='id,contentDetails',
                 id=broadcast_id,
                 streamId=stream_id
-            ).execute()
+            ))
             logger.info("✅ 방송-스트림 바인딩 완료")
             self._stream_of[broadcast_id] = stream_id
 

@@ -397,6 +397,9 @@ stream_state: dict = {
     'error': None,
 }
 state_lock = threading.Lock()
+# 마지막 라이브 시작 실패(2026-12-16 — PSA 매치 336 이 왜 안 켜졌는지 로그 파일이 없어 몰랐다).
+# /health 로 원격에서 본다 · 다음 성공으로 지우지 않는다(언제 실패했는지 at 으로 가른다).
+last_start_error: dict = {'at': None, 'error': '', 'mode': '', 'match_number': 0, 'match_id': ''}
 
 # ⚠️ 방송을 켜고 끄는 일(/start-stream · /stop-stream · /void-video · 자유 라이브 워치독)은 **한 번에 하나**.
 #    2026-10-08: 경기 저장(끄기)이 OBS·유튜브를 정리하는 몇 초 사이에 '다른 페어로 다시하기' 의 켜기가
@@ -1313,7 +1316,14 @@ def health():
         'nodata_guard': dict(nodata_state),
         # 방송을 켤 때 인코더를 새로 띄웠나(2026-11-13) — did(리플레이 버퍼를 껐나) · released(멈춘 걸 봤나) · error.
         'encoder_reset': getattr(obs, 'encoder_reset_status', None),
+        # 마지막 라이브 시작 실패(2026-12-16) — at 이 null 이면 이 서버가 켜진 뒤 실패 없음. 로그 파일이 없는 PC 에서도 원인이 보인다.
+        'last_start_error': _start_error_view(),
     })
+
+
+def _start_error_view():
+    with state_lock:
+        return dict(last_start_error)
 
 
 def _frame_view():
@@ -1612,6 +1622,13 @@ def _start_stream_locked(mode, team_a, team_b, league, category, match_number,
         with state_lock:
             _clear_state_locked()   # 실패 시 롤백 — 반쯤 채운 칸(제목·매치)을 남기지 않는다
             stream_state['error'] = str(e)
+            last_start_error.update({
+                'at': datetime.now(timezone.utc).isoformat(),
+                'error': str(e)[:500],
+                'mode': mode,
+                'match_number': match_number if mode == 'league' else 0,
+                'match_id': match_id if mode == 'league' else '',
+            })
         return jsonify({'success': False, 'error': str(e)}), 500
 
 

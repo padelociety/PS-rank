@@ -783,6 +783,31 @@ def main():
     check(len(ss.clean_free_title('가' * 150)) == 100, '제목 100자')
     check(60 in ss.FREE_LIVE_MINUTES, '60분 방송')
 
+    # 마지막 라이브 시작 실패(2026-12-16 · PSA 매치 336) — /health 에 남는다 · 반쯤 연 방송 없음
+    if ss.stream_state['active']:
+        c.post('/stop-stream', json={})
+    h0 = c.get('/health').get_json()
+    check('last_start_error' in h0, '/health 에 last_start_error 칸')
+    real_create = ss.youtube.create_broadcast_and_stream
+    def boom(title, desc):
+        raise RuntimeError('The user is not enabled for live streaming.')
+    ss.youtube.create_broadcast_and_stream = boom
+    try:
+        r = c.post('/start-stream', json={'teamA': ['a', 'b'], 'teamB': ['c', 'd'],
+                                          'league': 'PS iLeague 26S3', 'matchNumber': 336, 'matchId': 'm336'})
+        check(r.status_code == 500, '유튜브 실패 → 500', r.status_code)
+        h = c.get('/health').get_json()
+        e = h['last_start_error']
+        check(e['at'] and 'not enabled for live' in e['error'], '실패 이유·시각이 /health 에', e)
+        check(e['match_number'] == 336 and e['match_id'] == 'm336' and e['mode'] == 'league', '어느 매치였나', e)
+        check(h['streaming'] is False, '실패하면 방송 중 아님')
+    finally:
+        ss.youtube.create_broadcast_and_stream = real_create
+    r = c.post('/start-stream', json={'teamA': ['a', 'b'], 'teamB': ['c', 'd'], 'league': 'PS iLeague 26S3', 'matchNumber': 337})
+    check(r.status_code == 200, '다시 하면 켜진다', r.status_code)
+    check(c.get('/health').get_json()['last_start_error']['match_number'] == 336, '성공해도 마지막 실패 기록은 남는다(at 으로 가른다)')
+    c.post('/stop-stream', json={})
+
     print(f'\nALL OK — {ok} checks')
 
 
