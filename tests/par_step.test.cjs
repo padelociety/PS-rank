@@ -38,7 +38,7 @@ const body = (name) => {
 const FNS = ['selectMatch', 'fetchFreshMatch', 'syncMatchRow', 'showTeamStep', 'parApplyOn', 'parStateOf',
   'parApplyLocked', 'renderParToggle', 'goParStep', 'renderParStep', 'chooseParApply', 'replayDifferentPair',
   'goToScore', 'goBack', 'applyTeams', 'psPhoto', 'psName', 'psAirName', 'psAirPhoto',
-  'parSkipNote', 'saveConfirmText', 'parDoneLine', 'showDonePar', 'showDone', 'saveMatch', 'psEsc', 'psDenied', 'tbId'];
+  'parSkipNote', 'saveConfirmText', 'isReplayLeftover', 'leaveReplay', 'leaveToList', 'cancelMatch', 'parDoneLine', 'showDonePar', 'showDone', 'saveMatch', 'psEsc', 'psDenied', 'tbId'];
 
 // 새 매치의 PAR 칸 — 진짜 서버(backend utils/leagueMatchType.newMatchParFields)와 같은 모양(c16).
 // 켬 리그(기본) = 태블릿의 '켬' 그대로, 끔 리그 = '반영 안 함'. 모노repo 에선 아래 ⑫ 가 백엔드 함수와 대조한다.
@@ -93,6 +93,7 @@ function makeServer(matches) {
         db.set(id, row);
         return { data: clone(row) };
       }
+      if (/\/matches\/\w+$/.test(url) && o.method === 'DELETE') { db.delete(url.split('/').pop()); return { data: null }; }
       if (/\/matches\/\w+$/.test(url) && o.method === 'PATCH') {
         const id = url.split('/').pop();
         const b = JSON.parse(o.body);
@@ -117,7 +118,8 @@ function makeTablet(srv, rows, opts = {}) {
   const ctx = {
     srv, rows, toasts: [], alerts: [], steps: [], confirms: [], els,
     listGate: opts.listGate || null,
-    document: { getElementById: (id) => (els[id] = els[id] || { innerHTML: '', textContent: '', className: '', style: {} }) },
+    document: { getElementById: (id) => (els[id] = els[id] || { innerHTML: '', textContent: '', className: '', style: {},
+      _cls: new Set(), get classList() { const c = this._cls; return { add: (x) => c.add(x), remove: (x) => c.delete(x), contains: (x) => c.has(x) }; } }) },
   };
   // eslint-disable-next-line no-new-func
   const run = new Function('ctx', `
@@ -133,6 +135,10 @@ function makeTablet(srv, rows, opts = {}) {
     ${src.match(/let parError = '';[^\n]*/)[0]}
     ${src.match(/let teamsFresh = false;[^\n]*/)[0]}
     let psToken = 'tok';
+    ${src.match(/let replayCreatedId = null;[^\n]*/)[0]}
+    ${src.match(/const CANCEL_CONFIRM_TEXT = [^\n]*/)[0]}
+    function voidStreamOf(id) { (ctx.voids = ctx.voids || []).push(String(id)); }
+    function resetAll() { curStep = 1; selectedMatch = null; selectedLeague = null; replayCreatedId = null; ctx.resets = (ctx.resets || 0) + 1; }
     const psFetch = (u, o) => ctx.srv.fetch(u, o);
     // 재시도 래퍼 — 저장(PATCH)은 가짜 서버로, 목록(GET)은 저장소 그대로(listGate 로 늦출 수 있다).
     const psFetchRetry = async (u, o) => {
@@ -156,7 +162,7 @@ function makeTablet(srv, rows, opts = {}) {
     let _streamActive = false; var _stopping = null; var _starting = null; function stopStream(o) { (ctx.stops = ctx.stops || []).push(o); }
     ${FNS.map(body).join('\n')}
     return {
-      selectMatch, chooseParApply, replayDifferentPair, goToScore, goBack, goParStep, saveMatch, saveConfirmText, parDoneLine,
+      selectMatch, chooseParApply, replayDifferentPair, goToScore, goBack, leaveReplay, cancelMatch, goParStep, saveMatch, saveConfirmText, parDoneLine,
       get: () => ({ curStep, selectedMatch, sets, parDecidedFor, parPrevState, parError, teamA, teamB, teamAAir, teamBAir, teamAIds, teamBIds, teamAPhotos }),
       done: (m, lg) => { selectedMatch = m; selectedLeague = lg; applyTeams(m.teamA, m.teamB); curStep = 5; },
       play: (s) => { sets = s; curSet = s.length - 1; },
@@ -561,10 +567,54 @@ const curBtn = (html) => (/class="par-opt (on|off) current"/.exec(html) || [])[1
     }
   });
 
-  await t('빌드 배지 c26 · BUILD · SW v60 같이', () => {
+  await t('⑯ 다시하기로 만든 점수 없는 매치 — 목록으로 나가면 묻고, [지우고 나가기]면 DELETE + [무효] 길 (c27)', async () => {
+    const srv = makeServer([base({ matchType: 'Competitive', parForced: true, status: 'completed', sets: [{ a: 6, b: 1 }] })]);
+    const tab = makeTablet(srv, []);
+    tab.done(JSON.parse(JSON.stringify(srv.db.get('M1'))), LG);
+    await tab.replayDifferentPair();
+    const id = tab.get().selectedMatch._id;
+    tab.goBack(); // 팀 화면 → STEP 2
+    tab.goBack(); // STEP 2 → 목록? — 묻는다
+    assert(tab.ctx.els['leave-replay-modal'] && tab.ctx.els['leave-replay-modal'].classList.contains('show'), '묻지 않았다');
+    assert(tab.get().curStep === 2, '묻기 전에 나갔다');
+    await tab.leaveReplay(true);
+    assert(srv.calls.some((c) => c[0] === 'DELETE' && c[1].endsWith('/matches/' + id)), 'DELETE 를 안 보냈다');
+    assert(!srv.db.has(id), '서버에 남았다');
+    assert((tab.ctx.voids || []).includes(id), '[무효] 길(voidStreamOf)을 안 탔다');
+    assert(tab.ctx.confirms.length === 0, '창에서 골랐는데 또 확인 창을 띄웠다');
+    assert(tab.get().curStep === 1, '목록으로 안 갔다');
+  });
+
+  await t('⑯-2 [남겨 두기] — 지우지 않고 목록으로 · 정식 매치는 묻지 않는다', async () => {
+    const srv = makeServer([base({ matchType: 'Competitive', parForced: true, status: 'completed', sets: [{ a: 6, b: 1 }] })]);
+    const tab = makeTablet(srv, []);
+    tab.done(JSON.parse(JSON.stringify(srv.db.get('M1'))), LG);
+    await tab.replayDifferentPair();
+    const id = tab.get().selectedMatch._id;
+    tab.goBack(); tab.goBack();
+    tab.leaveReplay(false);
+    assert(srv.db.has(id) && !srv.calls.some((c) => c[0] === 'DELETE'), '남겨 두기인데 지웠다');
+    assert(tab.get().curStep === 1, '목록으로 안 갔다');
+    // 정식(모집) 매치 — 그냥 나간다
+    const srv2 = makeServer([base({ matchType: 'Friendly', parForced: false })]);
+    const tab2 = makeTablet(srv2, [{ m: base({ matchType: 'Friendly' }), lg: LG }]);
+    await tab2.selectMatch(0); await tab2.chooseParApply(false);
+    tab2.goBack(); tab2.goBack();
+    assert(tab2.get().curStep === 1 && !(tab2.ctx.els['leave-replay-modal'] && tab2.ctx.els['leave-replay-modal'].classList.contains('show')), '정식 매치에도 물었다');
+  });
+
+  await t('⑯-3 [매치 취소] 는 STEP 2·3·4 에 · 확인 창은 일정·결제 확인과 [무효] 를 말한다', () => {
+    const rs = body('renderStep');
+    const n = (rs.match(/\$\{cancelBtn\}/g) || []).length;
+    assert(n === 3, '매치 취소 버튼 자리 ' + n);
+    const txt = src.match(/const CANCEL_CONFIRM_TEXT = '([^']*)'/)[1];
+    assert(/일정·결제 확인/.test(txt) && /\[무효\]/.test(txt) && /지우지 않아요/.test(txt), '확인 문구: ' + txt);
+  });
+
+  await t('빌드 배지 c28 · BUILD · SW v62 같이', () => {
     const sw = fs.readFileSync(path.join(__dirname, '..', 'ps_court', 'ps_court_sw.js'), 'utf8');
-    assert(src.includes('<!--COURTBUILD:c26-->') && src.includes('var BUILD = "c26";') && src.includes('>앱 c26</div>'), '배지');
-    assert(sw.includes("const CACHE = 'ps-court-v60';"), 'SW');
+    assert(src.includes('<!--COURTBUILD:c28-->') && src.includes('var BUILD = "c28";') && src.includes('>앱 c28</div>'), '배지');
+    assert(sw.includes("const CACHE = 'ps-court-v62';"), 'SW');
   });
 
   console.log(fails ? `\n실패 ${fails}건\n` : '\n전부 통과\n');

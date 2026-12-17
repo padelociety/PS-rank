@@ -164,9 +164,10 @@ html = open(os.path.join(ROOT, 'ps_court', 'ps_court_playus.html'), encoding='ut
 rail = html[html.index('<aside class="hl-rail off" id="hl-rail">'):html.index('</aside>', html.index('id="hl-rail"'))]
 check(rail.count('class="hl-rail-btn"') == 2 and "saveHighlight('rally', this)" in rail and 'saveHighlight(60, this)' in rail
       and 'saveHighlight(30' not in rail and 'saveHighlight(90' not in rail, '버튼 둘 — 직전 랠리 · 60초')
-check('앱 하이라이트 + 인스타' in rail and '앱 하이라이트만' in rail, '버튼이 어디로 가는지 말한다')
+check('마지막 랠리만 잘라서' in rail and '뒤쪽 60초 그대로' in rail and '앱 하이라이트' in rail, '버튼이 무엇을 남기는지 말한다')
+check('인스타' not in rail and 'openIgStory' not in html and 'id="ig-modal"' not in html, 'c28 — 태블릿에 인스타 버튼·창·말 없음')
 check("body: JSON.stringify(rally ? { mode: 'rally' } : { seconds: kind })," in html, '보내는 본문')
-check('if (fresh.story.auto) {' in html and '센터 인스타 스토리에 올리는 중이에요' in html, '직전 랠리는 미리보기 대신 결과 토스트')
+check('마지막 랠리만 잘라 앱 하이라이트에 올라가요' in html and 'igWatchNew' not in html, '직전 랠리 토스트는 앱 하이라이트만 말한다')
 
 print()
 if fails:

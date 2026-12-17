@@ -44,7 +44,7 @@ function tablet(ctx) {
     const setTimeout = (fn) => { ctx.timers.push(fn); return 0; };
     function _hideWatchBtn() {} function _showWatchBtn() {} function renderHlRail() {} function renderFreeLive() {}
     function showToast(m) { ctx.toasts.push(m); }
-    // c26 센터 판정은 tests/stream_center.test.cjs 가 따로 본다 — 여기선 늘 같은 센터.
+    // c27 센터 판정은 tests/stream_center.test.cjs 가 따로 본다 — 여기선 늘 같은 센터.
     function otherCenterThanStreamPc() { return false; } function matchCenterOf() { return ''; }
     function checkStreamServer() { ctx.healthChecks = (ctx.healthChecks || 0) + 1; }
     const document = { getElementById: (id) => (ctx.els[id] = ctx.els[id] || { textContent: '', style: {} }) };
@@ -136,7 +136,9 @@ const mkCtx = (over) => {
     const i = b.indexOf('if(curStep===2 || curStep===3)');
     const k = b.indexOf('else if(curStep===4)');
     if (i < 0 || k < 0) throw new Error('goBack 모양이 바뀌었다');
-    const toList = b.slice(i, k), toTeams = b.slice(k);
+    // c27: 목록으로 나가는 몸통은 leaveToList 로 뺐다(다시하기 매치를 두고 나갈 때 묻는 창이 같은 길로 나간다).
+    if (!/leaveToList\(\)/.test(b.slice(i, k))) throw new Error('목록으로 갈 때 leaveToList 를 안 부른다');
+    const toList = body('leaveToList'), toTeams = b.slice(k);
     if (!/stopStream\(\{ matchId: selectedMatch\._id \}\)/.test(toList)) throw new Error('목록으로 갈 때 끄지 않는다');
     if (toList.indexOf('stopStream(') > toList.indexOf('selectedMatch=null')) throw new Error('selectedMatch 를 비운 뒤에 끈다(id 가 없다)');
     if (/stopStream\(/.test(toTeams)) throw new Error('팀 다시 뽑으러 갈 때(점수 → 팀) 방송을 끄면 안 된다 — 같은 경기다');

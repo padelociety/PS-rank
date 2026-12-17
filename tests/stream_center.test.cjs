@@ -1,4 +1,4 @@
-// c26(2026-12-14) — 다른 센터 매치·자리는 이 방송 PC 를 켜지 않는다(사용자 "PS 리그 태블릿 점수 입력 시작하면 빠쏘 1호점 라이브가 빈 코트로").
+// c27(2026-12-14) — 다른 센터 매치·자리는 이 방송 PC 를 켜지 않는다(사용자 "PS 리그 태블릿 점수 입력 시작하면 빠쏘 1호점 라이브가 빈 코트로").
 // 실행: node ps-rank/tests/stream_center.test.cjs
 'use strict';
 const fs = require('fs');
@@ -33,11 +33,11 @@ t('모르면(옛 서버 · 센터 없음) 막지 않는다', () => {
   if (f.otherCenterThanStreamPc(PSA)) throw new Error('본점 모르는데 막음');
   if (mk('', [PS]).otherCenterThanStreamPc('')) throw new Error('센터 없는데 막음');
 });
-t('배선 — 켜기 전에 매치 센터를 보고 · /health 에서 자리 센터를 본다 · 배지 c26', () => {
+t('배선 — 켜기 전에 매치 센터를 보고 · /health 에서 자리 센터를 본다 · 배지 c28', () => {
   if (!body('_startStreamOnce').includes('otherCenterThanStreamPc(matchCenterOf(forMatch, selectedLeague))')) throw new Error('켜기');
   if (!body('checkStreamServer').includes('otherCenterThanStreamPc(tabletPlace.centerId)')) throw new Error('health');
   if (!body('loadTabletPlaces').includes('hqCenterIds')) throw new Error('places');
-  if (!src.includes('<!--COURTBUILD:c26-->')) throw new Error('배지');
+  if (!src.includes('<!--COURTBUILD:c28-->')) throw new Error('배지');
 });
 if (fail) { console.log(`\n${fail} 실패`); process.exit(1); }
 console.log('\nstream_center ok');

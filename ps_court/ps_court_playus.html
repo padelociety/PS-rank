@@ -705,20 +705,23 @@ body {
 /* c25(2026-12-14 · 사용자 "비율안맞아, 뭐로 켜도 비율맞게") — 세로로 세웠거나 좁은 화면이면 레일이 오른쪽 칸을 먹어
    점수 화면 오른쪽 팀의 [+] 가 잘렸다 → 레일을 아래 한 줄로 눕힌다(버튼·상태는 그대로 · 설명 글만 뺀다). */
 @media (orientation: portrait), (max-width: 900px) {
+  /* c27(2026-12-17 · 사용자 "태블릿 밑 하이라이트 너무 두꺼워") — 상태 글이 둘째 줄로 내려가 두 줄이었다 → 한 줄 · 버튼 높이 36 */
   .body-row { flex-direction: column; }
   .hl-rail {
     flex: 0 0 auto; border-left: none; border-top: 1px solid var(--border);
-    flex-direction: row; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 12px;
+    flex-direction: row; flex-wrap: nowrap; align-items: center; gap: 6px; padding: 5px 10px;
   }
-  .hl-rail-title { font-size: 15px; display: flex; align-items: center; gap: 4px; }
-  .hl-rail-title span { display: inline; font-size: 20px; margin: 0; }
+  .hl-rail-title { font-size: 0; display: flex; align-items: center; flex: 0 0 auto; margin: 0; }
+  .hl-rail-title span { display: inline; font-size: 18px; margin: 0; }
   .hl-rail-sub { display: none; }
-  .hl-rail-btn { flex: 1 1 120px; width: auto; font-size: 16px; padding: 10px 6px; }
-  .hl-rail-btn small { display: inline; margin: 0 0 0 6px; }
-  .hl-rail .hl-rail-ig { flex: 0 1 auto; width: auto; padding: 10px 12px; }
-  .hl-rail .hl-cam-btn { flex: 0 1 auto; width: auto; padding: 8px 10px; }
-  .hl-rail-state { margin-top: 0; flex: 1 1 100%; }
+  .hl-rail-btn { flex: 1 1 auto; min-width: 0; width: auto; margin: 0; font-size: 14px; padding: 0 6px; height: 36px; line-height: 1.1;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .hl-rail-btn small { display: inline; font-size: 10px; margin: 0 0 0 5px; }
+  .hl-rail .hl-cam-btn { flex: 0 0 auto; width: auto; margin: 0; height: 36px; padding: 0 8px; white-space: nowrap; }
+  .hl-rail .hl-cam-btn small { display: none; }
+  .hl-rail-state { margin: 0; flex: 0 1 110px; min-width: 0; font-size: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 }
+
 
 /* ── 자유 라이브 카드 (STEP 1 상단) — 리그 매치가 없어도 방송·하이라이트 ── */
 .free-live {
@@ -815,18 +818,6 @@ body {
 .modal-status { font-size: 13px; font-weight: 700; margin-top: 14px; min-height: 18px; }
 .modal-btns { display:flex; gap: 10px; margin-top: 20px; }
 .modal-btns .btn { padding: 14px; font-size: 15px; }
-/* ── 📱 인스타 스토리 (c19 · 2026-11-01) — 최근 클립 → 미리보기 → [올리기] (가로 그대로) ── */
-.hl-rail-ig {
-  border:1px solid var(--border); border-radius:var(--radius-sm); cursor:pointer; width:100%; padding:12px 0;
-  background:var(--surface2); color:var(--text); font-family:'IBM Plex Sans KR',system-ui,sans-serif; font-weight:900; font-size:15px;
-}
-.hl-rail.off .hl-rail-ig { opacity:.25; pointer-events:none; }
-.ig-list { display:flex; flex-direction:column; gap:8px; margin-top:6px; }
-.ig-item { display:flex; align-items:center; gap:10px; padding:12px; border-radius:var(--radius-sm); border:1px solid var(--border); background:var(--surface2); cursor:pointer; text-align:left; color:var(--text); font-family:inherit; }
-.ig-item b { font-size:14px; } .ig-item small { display:block; font-size:12px; color:var(--text-dim); font-weight:700; margin-top:2px; }
-.ig-item .ig-tag { margin-left:auto; font-size:11px; font-weight:800; color:var(--gold); white-space:nowrap; }
-.ig-video { display:block; width:min(240px,60vw); aspect-ratio:9/16; max-width:100%; margin:6px auto 0; border-radius:12px; background:#000; object-fit:contain; } /* 인스타 스토리 화면(9:16) 안의 가로 영상 그대로 */
-.ig-note { font-size:12px; font-weight:700; color:var(--text-dim); line-height:1.5; margin-top:10px; }
 </style>
 </head>
 <body>
@@ -851,8 +842,9 @@ body {
                             '유튜브 초록 화면'(서버 송출 영상 검사)이면 같은 버튼이 [🔄 OBS 다시 켜기](/obs-restart) ·
                             하이라이트 [직전 랠리](앱 + 인스타 자동) · [60초](앱만) 두 개.
            c22(2026-11-17): 자유 라이브 — 팀 A·B 칸 대신 유튜브 제목 한 칸 · [📅 오늘 날짜(요일)]·[개인 레슨]·[PSA 그룹 레슨]·
-                            센터 코치 버튼('OOO 코치') · 60분. -->
-      <!--COURTBUILD:c26--><div id="app-build" style="font-size:10px;font-weight:700;color:var(--text-dim);margin-bottom:4px;letter-spacing:.5px">앱 c26</div>
+                            센터 코치 버튼('OOO 코치') · 60분.
+           c28(2026-12-17): 인스타 스토리 안내·버튼·창을 뺐다(하이라이트는 앱에만) — 사용자 "인스타그램에 올린다는 것도 태블릿에서 없애줘". -->
+      <!--COURTBUILD:c28--><div id="app-build" style="font-size:10px;font-weight:700;color:var(--text-dim);margin-bottom:4px;letter-spacing:.5px">앱 c28</div>
       <div class="step-indicator" id="step-label">STEP 1 / 4</div>
       <div class="step-dots">
         <div class="step-dot active" id="dot-1"></div>
@@ -880,7 +872,7 @@ body {
         <div class="free-live-title">🔴 자유 라이브</div>
         <div class="free-live-state" id="free-live-state">📡 스트리밍 서버 확인 중...</div>
       </div>
-      <div class="free-live-sub" id="free-live-sub">리그 경기가 아니어도 지금 코트를 유튜브로 방송할 수 있어요. (하이라이트는 방송 없이도 오른쪽 레일에서 언제든)</div>
+      <div class="free-live-sub" id="free-live-sub">리그 경기가 아니어도 지금 코트를 유튜브로 방송할 수 있어요. (하이라이트 저장은 방송 없이도 언제든 — 가로 화면은 오른쪽, 세로 화면은 아래)</div>
       <div class="free-live-actions" id="free-live-actions"></div>
     </div>
     <!-- 오늘의 아메리카노 — 운영 계정 로그인으로 보드를 연다(링크 키 없이). 그리기는 renderAmericano() 하나. -->
@@ -933,14 +925,13 @@ body {
 
 </div>
 
-<!-- 🎬 하이라이트 — [직전 랠리](마지막 랠리 서브 3초 전 ~ 지금 · 앱 하이라이트 + 인스타 스토리 자동) · [60초](뒤쪽 60초 · 앱 하이라이트만)
+<!-- 🎬 하이라이트 — [직전 랠리](마지막 랠리 서브 3초 전 ~ 지금) · [60초](뒤쪽 60초) — 둘 다 앱 하이라이트로(c28 · 인스타 안내 뺌)
      (c21 · 2026-11-11 — 예전 30·60·90초). 라이브가 아니어도 된다(OBS 리플레이 버퍼 상시 · 버퍼 90초). 상태 그리기는 renderHlRail() 하나. -->
 <aside class="hl-rail off" id="hl-rail">
   <div class="hl-rail-title"><span>🎬</span>하이라이트</div>
-  <div class="hl-rail-sub">방금 그 장면을 클립으로.<br>라이브가 아니어도 돼요.</div>
-  <button class="hl-rail-btn" onclick="saveHighlight('rally', this)">직전 랠리<small>앱 하이라이트 + 인스타</small></button>
-  <button class="hl-rail-btn" onclick="saveHighlight(60, this)">60초<small>앱 하이라이트만</small></button>
-  <button class="hl-rail-ig" onclick="openIgStory()">📱 인스타 스토리</button>
+  <div class="hl-rail-sub">방금 친 장면이 앱 하이라이트에 남아요.<br>방송 중이 아니어도 돼요.</div>
+  <button class="hl-rail-btn" onclick="saveHighlight('rally', this)">직전 랠리<small>마지막 랠리만 잘라서</small></button>
+  <button class="hl-rail-btn" onclick="saveHighlight(60, this)">최근 60초<small>뒤쪽 60초 그대로</small></button>
   <div class="hl-rail-state" id="hl-rail-state">📡 스트리밍 서버 확인 중...</div>
   <button class="hl-cam-btn" id="cam-restart-btn" style="display:none" onclick="restartCamera()">📷 카메라 다시 연결<small>방송이 초록·검은 화면일 때</small></button>
 </aside>
@@ -979,6 +970,17 @@ body {
 </div>
 
 <!-- 자유 라이브 시작 모달 -->
+<!-- c27(2026-12-17 · 사용자 "다른페어로 다시하기 했다가 시간이 안되서 … 제대로 삭제가 잘 되어야") — 다시하기로 만든 점수 없는 매치를 두고 나갈 때 -->
+<div class="modal-overlay" id="leave-replay-modal">
+  <div class="modal">
+    <h3>이 매치는 아직 시작 전이에요</h3>
+    <div style="font-size:15px;line-height:1.6;color:var(--text)">[다른 페어로 다시하기]로 방금 만든 매치예요.<br>치지 않을 거면 지우고 나가세요 — 남겨 두면 일정·결제 확인에 그대로 남아요.</div>
+    <div class="modal-btns">
+      <button class="btn" style="flex:1;background:rgba(var(--red-rgb),0.15);color:var(--red);border:1px solid var(--red)" onclick="leaveReplay(true)">매치 지우고 나가기</button>
+      <button class="btn" style="flex:1;background:var(--surface2);color:var(--text);border:1px solid var(--border)" onclick="leaveReplay(false)">남겨 두기</button>
+    </div>
+  </div>
+</div>
 <div class="modal-overlay" id="free-live-modal">
   <div class="modal">
     <h3>🔴 자유 라이브 시작</h3>
@@ -1010,18 +1012,6 @@ body {
   </div>
 </div>
 
-<!-- 📱 인스타 스토리 (c19) — 최근 클립 고르기 → 스토리용 파일(방송 PC · 60초 이하로 자르기만) → 미리보기 → [올리기](백엔드가 센터 인스타에 게시) -->
-<div class="modal-overlay" id="ig-modal">
-  <div class="modal">
-    <h3>📱 인스타 스토리</h3>
-    <div id="ig-body"></div>
-    <div class="modal-status" id="ig-status"></div>
-    <div class="modal-btns">
-      <button class="btn btn-back" style="flex:0 0 auto" onclick="closeIgStory()">닫기</button>
-      <button class="btn btn-primary" id="ig-post-btn" style="display:none" onclick="igPost()">인스타 스토리에 올리기</button>
-    </div>
-  </div>
-</div>
 
 <div class="toast" id="toast"></div>
 
@@ -2211,11 +2201,12 @@ async function cancelScore() {
 }
 
 // ── 매치 완전 취소(삭제) — 시간 내 종료 못 한 매치 등 ────────────
-async function cancelMatch() {
+// c27(2026-12-17): STEP 2·3 에도 있다(예전엔 점수 화면뿐 — 다시하기·다음 매치를 눌렀다가 못 친 매치를 지울 길이 없어 일정·결제 확인에 남았다).
+const CANCEL_CONFIRM_TEXT = '이 매치를 완전히 취소(삭제)할까요?\n\n시간 안에 못 친 매치를 정리할 때 써요.\n순위·PAR·전적·일정·결제 확인에서 빠지고 되돌릴 수 없어요.\n유튜브 영상은 지우지 않아요 — 방송했던 경기면 제목·설명에 [무효] 를 붙여요.';
+async function cancelMatch(skipConfirm) {
   if (!psToken) { showToast('운영자 로그인이 필요해요 (⚙ 설정)'); openSettings(); return; }
   if (!selectedMatch || !selectedLeague) return;
-  const confirmed = confirm('이 매치를 완전히 취소(삭제)할까요?\n\n시간 내 종료 못 한 매치를 정리할 때 사용해요.\n순위·PAR·전적에서 빠지고 되돌릴 수 없어요.\n유튜브 영상은 지우지 않고 제목·설명에 [무효] 를 붙여요.');
-  if (!confirmed) return;
+  if (!skipConfirm && !confirm(CANCEL_CONFIRM_TEXT)) return;
   voidStreamOf(selectedMatch._id); // 방송 중이면 끄면서, 이미 끝났으면 그 영상에 [무효]
   hideScoreboard(); // 📴 스코어보드 오버레이 숨김
   try {
@@ -2310,6 +2301,7 @@ async function replayDifferentPair() {
     // 새 매치로 전환 — 번호는 라이브 시작 시 채번(아직 0)
     const prevPar = parStateOf(selectedMatch);
     selectedMatch = m;
+    replayCreatedId = String(m._id); // c27 — 점수 없이 목록으로 나가면 지울지 묻는다
     matchNum = (m.matchNumber && m.matchNumber > 0) ? m.matchNumber : 0;
     // ⚠️ applyTeams 하나로 — 예전엔 여기서 배열을 손으로 채웠다. 그대로 두면 방송 이름(teamAAir)이 안 바뀌어
     //    다시하기 경기만 TV·유튜브에 **앞 경기 사람들 이름**이 나간다(2026-10-10 · c15).
@@ -2376,11 +2368,13 @@ function renderStep() {
   if(scr) scr.classList.add('active');
 
   const footer=document.getElementById('footer');
+  // 매치 취소 — STEP 2·3·4 왼쪽 아래 작게 (cancelMatch 안에 확인 창) · c27 부터 2·3 에도
+  const cancelBtn = `<button class="btn" style="flex:0 0 auto;padding:0 12px;font-size:13px;background:rgba(var(--red-rgb),0.12);color:var(--red);border:1px solid rgba(var(--red-rgb),0.35);border-radius:12px;" onclick="cancelMatch()">매치 취소</button>`;
   if(curStep===1){
     footer.innerHTML=`<button class="btn btn-primary" onclick="loadMatches()">↻ 새로고침</button>`;
   } else if(curStep===2){
     // 등급(PAR) 반영 — 고르는 버튼은 화면 안에 있다(누르면 서버에 적고 팀 화면으로).
-    footer.innerHTML=`<button class="btn btn-back" style="flex:0 0 auto" onclick="goBack()">← 뒤로</button>`;
+    footer.innerHTML=`${cancelBtn}<button class="btn btn-back" style="flex:0 0 auto" onclick="goBack()">← 뒤로</button>`;
   } else if(curStep===3){
     // 팀 미배정 매치는 '팀 랜덤생성하기' 버튼 노출 (배정 전에는 매치 시작 불가)
     const hasTeams = teamA.length && teamB.length;
@@ -2394,10 +2388,8 @@ function renderStep() {
     const startBtn = hasTeams
       ? `<button class="btn btn-primary" style="flex:1" onclick="goToScore()">▶️ 매치 시작하기</button>`
       : '';
-    footer.innerHTML=`<button class="btn btn-back" style="flex:0 0 auto" onclick="goBack()">← 뒤로</button>${assignBtn}${startBtn}`;
+    footer.innerHTML=`${cancelBtn}<button class="btn btn-back" style="flex:0 0 auto" onclick="goBack()">← 뒤로</button>${assignBtn}${startBtn}`;
   } else if(curStep===4){
-    // 매치 취소 — 항상 왼쪽 아래 작게 (cancelMatch 내부에 확인 다이얼로그)
-    const cancelBtn = `<button class="btn" style="flex:0 0 auto;padding:0 12px;font-size:13px;background:rgba(var(--red-rgb),0.12);color:var(--red);border:1px solid rgba(var(--red-rgb),0.35);border-radius:12px;" onclick="cancelMatch()">매치 취소</button>`;
     // 뒤로 — 세트 단위(3→2→1), 1세트에선 팀배정으로
     const backBtn = `<button class="btn btn-back" style="flex:0 0 auto" onclick="goBackSet()">← 뒤로</button>`;
     let mainBtn;
@@ -2471,17 +2463,9 @@ function goBack() {
   // 팀 화면 → 점수 전이면 등급(PAR) 반영(STEP 2)으로, 점수가 있으면(이어치기) 목록으로.
   if(curStep===3 && selectedMatch && !parApplyLocked()) { goParStep(); return; }
   if(curStep===2 || curStep===3) {
-    // 목록으로 나가면 이 매치 방송을 끈다(2026-10-08) — 예전엔 켜 둔 채 나가서, 다음 경기가 지난 경기
-    // 제목·썸네일 방송으로 이어 나갔다(26S3 Match39 → 41). 지금 방송이 다른 경기면 서버가 그대로 둔다.
-    if (selectedMatch && (_streamActive || _stopping || _starting)) stopStream({ matchId: selectedMatch._id });
-    curStep=1;
-    selectedMatch=null; selectedLeague=null;
-    parDecidedFor=null; parPrevState=null; parError=''; parBusy=false;
-    for (const id of ['pair-info', 'par-step', 'par-toggle-wrap']) {
-      const el = document.getElementById(id);
-      if(el) el.innerHTML = '';
-    }
-    renderStep();
+    // c27: 다시하기로 만든 점수 없는 매치를 두고 나가면 묻는다(남으면 일정·결제 확인에 '안 친 매치' 로 남았다 · 12/12 1호점)
+    if (isReplayLeftover(selectedMatch)) { document.getElementById('leave-replay-modal').classList.add('show'); return; }
+    leaveToList();
   } else if(curStep===4) {
     sets=[{a:0,b:0}];
     curSet=0;
@@ -2495,7 +2479,36 @@ function goBack() {
   }
 }
 
+// c27 — [다른 페어로 다시하기]로 이 태블릿이 방금 만든(또는 서버가 '한 판 더' 로 적은) 매치인데 아직 점수가 없나.
+// 정식 모집 매치는 묻지 않는다(사람이 모아 둔 매치를 실수로 지우지 않게 — 그건 [매치 취소]로만).
+let replayCreatedId = null;
+function isReplayLeftover(m) {
+  if (!m || !psToken || !selectedLeague) return false;
+  if (!(m.autoTimed || (replayCreatedId && String(m._id) === replayCreatedId))) return false;
+  if (m.status === 'completed' || m.parApplied) return false;
+  return !(m.sets || []).some(x => (x.a || 0) + (x.b || 0) > 0);
+}
+function leaveReplay(del) {
+  document.getElementById('leave-replay-modal').classList.remove('show');
+  if (del) { cancelMatch(true); return; } // 확인은 이 창이 했다 — DELETE + 방송했으면 [무효] 후 목록(resetAll)
+  leaveToList();
+}
+// 목록으로 나가면 이 매치 방송을 끈다(2026-10-08) — 예전엔 켜 둔 채 나가서, 다음 경기가 지난 경기
+// 제목·썸네일 방송으로 이어 나갔다(26S3 Match39 → 41). 지금 방송이 다른 경기면 서버가 그대로 둔다.
+function leaveToList() {
+  if (selectedMatch && (_streamActive || _stopping || _starting)) stopStream({ matchId: selectedMatch._id });
+  curStep=1;
+  selectedMatch=null; selectedLeague=null; replayCreatedId=null;
+  parDecidedFor=null; parPrevState=null; parError=''; parBusy=false;
+  for (const id of ['pair-info', 'par-step', 'par-toggle-wrap']) {
+    const el = document.getElementById(id);
+    if(el) el.innerHTML = '';
+  }
+  renderStep();
+}
+
 function resetAll() {
+  replayCreatedId = null;
   stopStream(selectedMatch ? { matchId: selectedMatch._id } : undefined); // ⏹️ 처음으로 돌아갈 때 스트리밍 종료
   hideScoreboard(); // 📴 스코어보드 오버레이 숨김
   curStep=1; selectedMatch=null; selectedLeague=null;
@@ -2686,9 +2699,9 @@ function renderHlRail(busyText) {
 }
 
 // ── 하이라이트 저장 — [직전 랠리] · [60초] 두 개 (c21 · 2026-11-11) ──
-// 사용자: "하이라이트는 직전랠리, 60초 이 두개로만 하자. 직전랠리는 인스타에 자동으로 올라가는거랑 앱 하이라이트에서 볼 수 있는거
-// 둘다 가능하고 60초는 하이라이트에만 올라가는거고." → 'rally' = 마지막 랠리(서브 3초 전 ~ 지금)를 앱 하이라이트로 올리고 같은 영상을
-// 센터 인스타 스토리에 **자동으로**(관리자 [올리기] 없이 · 인스타 연결 전이거나 실패하면 관리자 알림) · 60 = 뒤쪽 60초를 앱 하이라이트에만.
+// 사용자: "하이라이트는 직전랠리, 60초 이 두개로만 하자." → 'rally' = 마지막 랠리(서브 3초 전 ~ 지금) · 60 = 뒤쪽 60초 — 둘 다 앱 하이라이트로.
+// c28(2026-12-17): 태블릿에서 인스타 말·버튼·창을 뺐다(사용자 "인스타그램에 올린다는 것도 태블릿에서 없애줘"). 방송 PC 는 그대로라
+// 인스타가 서버에 연결되면 직전 랠리를 올리려 하지만 지금은 연결하지 않는다(연결 전엔 관리자 알림도 안 간다 — notifyStoryReady).
 // 예전 30초·90초 버튼은 없앴다(서버는 옛 태블릿이 보내는 seconds 를 그대로 받는다 — 하이라이트에만).
 window._hlBusy = false;
 async function saveHighlight(kind, btn) {
@@ -2712,15 +2725,12 @@ async function saveHighlight(kind, btn) {
     }
     renderHlRail(`✅ ${label} 저장됨 — 잠시 후 앱에서 확인`);
     if (rally && data.mode === 'rally') {
-      showToast(data.instagram === false
-        ? '🎬 직전 랠리 하이라이트 저장 중 — 앱 하이라이트에 올라가요(이 방송 PC 는 인스타 자동 올리기를 꺼 뒀어요)'
-        : '🎬 직전 랠리 저장 중 — 앱 하이라이트에 올리고 인스타 스토리에도 자동으로 올라가요');
-      if (data.instagram !== false) igWatchNew();
+      showToast('🎬 직전 랠리 저장 중 — 마지막 랠리만 잘라 앱 하이라이트에 올라가요');
     } else if (rally) {
       // 옛 방송 서버(mode 를 모른다) — 버퍼 전체가 하이라이트로만 올라간다
-      showToast('🎬 하이라이트 저장 중 — 방송 PC 서버가 옛 버전이라 직전 랠리 자르기·인스타는 안 돼요(서버를 다시 켜 주세요)');
+      showToast('🎬 하이라이트 저장 중 — 방송 PC 서버가 옛 버전이라 직전 랠리 자르기는 안 돼요(서버를 다시 켜 주세요)');
     } else {
-      showToast(`🎬 ${label} 하이라이트 저장 중 — 앱 하이라이트에만 올라가요`);
+      showToast(`🎬 ${label} 하이라이트 저장 중 — 앱 하이라이트에 올라가요`);
     }
   } catch (e) {
     if (!e.shown) showToast('⚠️ ' + (e.message || '하이라이트 저장 실패'));
@@ -2731,177 +2741,6 @@ async function saveHighlight(kind, btn) {
     window._hlBusy = false;
     renderHlRail();
   }, 2500);
-}
-
-// ── 📱 인스타 스토리 (c19 · 2026-11-01) ──────────────────────────
-// 사용자: "하이라이트 저장 버튼 누르면 바로 인스타에 올리는 기능 … 인스타 스토리" → 센터 공식 계정 · **미리보기 후 올리기**.
-// **자동 준비 + 한 번 누르기**(사용자 *"마지막 랠리 시작을 잡아주는건 좋을거같아 … 인스타 자동업데이트"*):
-// ① 🎬 저장 → 방송 PC 가 업로드 뒤 **저절로** 마지막 랠리 서브 3초 전 ~ 버튼 누른 순간(가로 그대로 · 60초 이하 · rally_cut.py)을 서버에 올린다
-// ② 서버가 **슈퍼어드민에게 예약앱 알림** → 관리자가 미리 보고 [올리기] 한 번(사용자 *"관리자인 내가 한번 누르기를 해야할거같은데?"*).
-//    이 태블릿(league_operator)은 준비되면 토스트만 · 미리보기·상태는 볼 수 있다(서버 canPost 가 false 면 버튼 없음).
-// ③ 슈퍼어드민으로 로그인한 화면이면 여기서도 [인스타 스토리에 올리기] → 서버(POST /api/highlight/:id/story)가 게시.
-// 레일의 [📱 인스타 스토리] 로 지난 클립을 골라 올릴 수도 있다(GET /highlights/recent).
-// ⚠️ 누르기 전엔 아무것도 올라가지 않는다. 한 클립은 한 번만(서버가 막는다). 음악·태그·스티커는 API 로 못 붙인다.
-let _igGen = 0;          // 창을 닫거나 다른 클립을 고르면 늘린다 — 늦게 온 응답이 지금 화면을 덮지 않게
-let _igPick = null;      // 고른 하이라이트 id
-const igHm = (iso) => { const t = Date.parse(iso || ''); return Number.isFinite(t) ? new Date(t + 9 * 3600e3).toISOString().slice(11, 16) : ''; };
-const igSleep = (ms) => new Promise((r) => setTimeout(r, ms));
-function igSet(bodyHtml, status, color, postBtn) {
-  document.getElementById('ig-body').innerHTML = bodyHtml;
-  const st = document.getElementById('ig-status');
-  st.textContent = status || ''; st.style.color = color || 'var(--text-dim)';
-  const b = document.getElementById('ig-post-btn');
-  b.style.display = postBtn ? '' : 'none';
-  b.disabled = postBtn === 'disabled';
-}
-function openIgStory() {
-  _igGen++; _igPick = null;
-  document.getElementById('ig-modal').classList.add('show');
-  igLoadRecent();
-}
-function closeIgStory() {
-  _igGen++; _igPick = null;
-  const v = document.querySelector('#ig-body video'); if (v) v.pause();
-  document.getElementById('ig-modal').classList.remove('show');
-}
-async function igLoadRecent() {
-  const gen = _igGen;
-  igSet('', '최근 클립을 불러오는 중...');
-  try {
-    const res = await fetch(`${STREAM_SERVER}/highlights/recent`, { headers: streamHeaders(), signal: AbortSignal.timeout(8000) });
-    const data = await res.json().catch(() => ({}));
-    if (gen !== _igGen) return;
-    if (!data.success) {
-      if (streamAuthFail(res, data)) { closeIgStory(); return; }
-      throw new Error(data.error || '방송 PC 에 닿지 못했어요');
-    }
-    const items = data.items || [];
-    if (!items.length) {
-      igSet('', "아직 올릴 클립이 없어요 — 🎬 하이라이트를 저장하고 1분쯤 뒤 다시 열어 주세요. (방송 서버를 다시 켜면 목록이 비어요)");
-      return;
-    }
-    const tag = (st) => (st && st.state === 'ready' ? '준비됨' : st && st.state === 'making' ? '만드는 중' : st && st.state === 'failed' ? '실패 — 다시' : '');
-    igSet(`<div class="ig-note" style="margin-top:0">올릴 클립을 골라 주세요. 인스타에 올라갈 모습을 미리 보여 드려요 — <b>[올리기]를 누르기 전엔 올라가지 않아요.</b></div>
-      <div class="ig-list">${items.map((x) => `<button class="ig-item" onclick="igPickClip('${psEsc(x.id)}')">
-        <div><b>${psEsc(x.title || '하이라이트')}</b><small>${psEsc(igHm(x.at))} · ${x.seconds ? psEsc(String(x.seconds)) + '초' : '전체'}</small></div>
-        <span class="ig-tag">${psEsc(tag(x.story))}</span></button>`).join('')}</div>`, '');
-  } catch (e) {
-    if (gen === _igGen) igSet('', '⚠️ ' + (e.message || '최근 클립을 못 불러왔어요'), 'var(--red)');
-  }
-}
-// 🎬 저장 뒤: 새 클립의 스토리용 파일이 준비되면 미리보기를 연다(창이 이미 열려 있으면 알림만). 서버에 인스타가 연결 전이면 조용히 둔다.
-let _igWatch = 0;
-async function igWatchNew() {
-  const my = ++_igWatch;
-  const list = async () => {
-    const r = await fetch(`${STREAM_SERVER}/highlights/recent`, { headers: streamHeaders(), signal: AbortSignal.timeout(8000) }).catch(() => null);
-    const d = r ? await r.json().catch(() => ({})) : {};
-    return d.success ? (d.items || []) : null;
-  };
-  const before = new Set(((await list()) || []).map((x) => x.id));   // 업로드는 몇 초 걸려서 지금 목록엔 아직 없다
-  for (let i = 0; i < 60; i++) {                                     // 3초 × 60 = 3분
-    await igSleep(3000);
-    if (my !== _igWatch) return;                                     // 그 사이 또 저장했으면 새 감시가 맡는다
-    const items = await list();
-    const fresh = (items || []).find((x) => !before.has(x.id));
-    if (!fresh || !fresh.story || fresh.story.state === 'making' || !fresh.story.state) continue;
-    if (fresh.story.state === 'failed') { showToast('⚠️ 인스타 스토리용 영상을 못 만들었어요 — ' + (fresh.story.error || '')); return; }
-    // [직전 랠리] — 서버가 받자마자 인스타에 올린다(관리자 [올리기] 없이). 미리보기를 띄우지 않고 결과만 알린다.
-    if (fresh.story.auto) {
-      const post = String(fresh.story.post || '');
-      showToast(post === 'posting' || post === 'posted'
-        ? '📱 직전 랠리를 센터 인스타 스토리에 올리는 중이에요 — 1~2분 걸려요'
-        : '📱 인스타 자동 올리기가 안 됐어요 — 관리자에게 예약앱 알림이 가요(거기서 올려요)');
-      return;
-    }
-    let v = null;
-    try { v = ((await psFetch(`/highlight/${encodeURIComponent(fresh.id)}/story`)) || {}).data || null; } catch (_) { return; }
-    if (!v || !v.enabled || v.status === 'posted') return;          // 인스타 연결 전 · 이미 올림 — 띄우지 않는다
-    // 올리기는 관리자(슈퍼어드민)가 예약앱 알림에서 한다 — 이 태블릿 계정이 못 올리면 알림만(사용자 "관리자인 내가 한번 누르기")
-    if (!v.canPost) { showToast('📱 인스타 스토리 준비 완료 — 관리자가 예약앱에서 확인하고 올려요'); return; }
-    if (document.getElementById('ig-modal').classList.contains('show')) { showToast('📱 새 하이라이트가 인스타 스토리에 올릴 준비가 됐어요'); return; }
-    const gen = ++_igGen; _igPick = fresh.id;
-    document.getElementById('ig-modal').classList.add('show');
-    await igShowPreview(fresh.id, gen, fresh.story);
-    return;
-  }
-}
-// 어디를 잘랐는지 한 줄(방송 PC 가 준 window)
-function igWindowLine(w) {
-  if (!w || !w.why) return '';
-  const len = w.duration ? Math.max(0, Math.round(w.duration - (w.start || 0))) : 0;
-  const t = w.why === 'rally' ? `마지막 랠리(서브 ${Number(w.serve).toFixed(1)}초) 3초 전부터 버튼 누른 순간까지 · ${len}초`
-    : w.why === 'rally_cut60' ? `랠리가 길어 마지막 ${len}초만 (스토리는 60초까지)`
-    : w.why === 'no_numpy' ? `방송 PC 에 numpy 가 없어 마지막 ${len}초 (pip install -r requirements.txt)`
-    : `랠리를 못 찾아 마지막 ${len}초`;
-  return `<div class="ig-note" style="margin-top:4px">✂️ ${psEsc(t)}</div>`;
-}
-async function igPickClip(id) {
-  const gen = ++_igGen; _igPick = id;
-  igSet('', '⏳ 스토리용 영상 준비 중 — 마지막 랠리를 찾아 자르고 있어요 (몇 초)', 'var(--gold)');
-  try {
-    const res = await fetch(`${STREAM_SERVER}/highlight/${encodeURIComponent(id)}/story`, { method: 'POST', headers: streamHeaders(), body: '{}', signal: AbortSignal.timeout(8000) });
-    const data = await res.json().catch(() => ({}));
-    if (gen !== _igGen) return;
-    if (!data.success) {
-      if (streamAuthFail(res, data)) { closeIgStory(); return; }
-      throw new Error(data.error || '스토리용 영상을 만들지 못했어요');
-    }
-    let story = data.story || {};
-    for (let i = 0; story.state === 'making' && i < 120; i++) {
-      await igSleep(3000);
-      if (gen !== _igGen) return;
-      const r2 = await fetch(`${STREAM_SERVER}/highlight/${encodeURIComponent(id)}/story`, { headers: streamHeaders(), signal: AbortSignal.timeout(8000) }).catch(() => null);
-      const d2 = r2 ? await r2.json().catch(() => ({})) : {};
-      if (d2.success) story = d2.story || {};
-    }
-    if (gen !== _igGen) return;
-    if (story.state !== 'ready') throw new Error(story.error || '스토리용 영상을 만들지 못했어요');
-    await igShowPreview(id, gen, story);
-  } catch (e) {
-    if (gen === _igGen) igSet(`<button class="ig-item" onclick="igLoadRecent()"><b>← 클립 목록</b></button>`, '⚠️ ' + (e.message || '실패'), 'var(--red)');
-  }
-}
-// 서버 상태로 미리보기를 그린다 — 올렸는지 · 인스타 연결 전인지도 서버가 말한다
-async function igShowPreview(id, gen, win) {
-  const body = await psFetch(`/highlight/${encodeURIComponent(id)}/story`);
-  if (gen !== _igGen) return null;
-  const v = (body && body.data) || {};
-  const video = (v.storyUrl ? `<video class="ig-video" src="${psEsc(v.storyUrl)}" controls autoplay muted playsinline loop></video>` : '') + igWindowLine(win);
-  const note = `<div class="ig-note">센터 인스타 스토리에 이 모습 그대로 올라가요 — 가로 영상이라 위아래는 검게 비어요(24시간). 음악·사람 태그·스티커는 붙지 않아요.</div>`;
-  if (v.status === 'posted') { igSet(video + note, `✅ 이미 올렸어요 (${igHm(v.postedAt)})`, 'var(--green)'); return v; }
-  if (v.status === 'posting') { igSet(video + note, '⏳ 인스타에 올리는 중...', 'var(--gold)'); return v; }
-  if (!v.enabled) { igSet(video + note, '🔌 서버에 센터 인스타 연결이 아직 안 돼 있어요 — 관리자에게 알려 주세요.', 'var(--gold)', 'disabled'); return v; }
-  if (!v.canPost) { igSet(video + note, v.status === 'failed' ? '⚠️ 지난번 실패: ' + (v.error || '') + ' — 관리자가 예약앱에서 다시 올릴 수 있어요' : '📲 올리기는 관리자가 해요 — 예약앱 알림에서 미리 보고 [올리기]', v.status === 'failed' ? 'var(--red)' : 'var(--text-dim)'); return v; }
-  igSet(video + note, v.status === 'failed' ? '⚠️ 지난번 실패: ' + (v.error || '') + ' — 다시 올릴 수 있어요' : '미리 보고 괜찮으면 [올리기]', v.status === 'failed' ? 'var(--red)' : 'var(--text-dim)', true);
-  return v;
-}
-async function igPost() {
-  const id = _igPick; if (!id) return;
-  const gen = _igGen;
-  const btn = document.getElementById('ig-post-btn');
-  btn.disabled = true;
-  const st = document.getElementById('ig-status');
-  st.textContent = '⏳ 인스타에 올리는 중 — 인스타가 영상을 처리하느라 1~2분 걸릴 수 있어요'; st.style.color = 'var(--gold)';
-  try {
-    await psFetch(`/highlight/${encodeURIComponent(id)}/story`, { method: 'POST', body: '{}' });
-  } catch (e) {
-    if (gen !== _igGen) return;
-    if (e.status === 401) { showToast('🔒 운영자 로그인이 필요해요 (⚙ 설정)'); closeIgStory(); openSettings(); return; }
-    st.textContent = '⚠️ ' + (e.message || '올리지 못했어요'); st.style.color = 'var(--red)';
-    btn.disabled = false;
-    return;
-  }
-  for (let i = 0; i < 90; i++) {
-    await igSleep(4000);
-    if (gen !== _igGen) return;
-    let v = null;
-    try { v = ((await psFetch(`/highlight/${encodeURIComponent(id)}/story`)) || {}).data || null; } catch (_) {}
-    if (gen !== _igGen) return;
-    if (v && v.status === 'posted') { st.textContent = '✅ 센터 인스타 스토리에 올렸어요'; st.style.color = 'var(--green)'; btn.style.display = 'none'; showToast('📱 인스타 스토리에 올렸어요'); return; }
-    if (v && v.status === 'failed') { st.textContent = '⚠️ ' + (v.error || '올리지 못했어요'); st.style.color = 'var(--red)'; btn.disabled = false; return; }
-  }
-  if (gen === _igGen) { st.textContent = '⏳ 아직 처리 중이에요 — 잠시 뒤 다시 열어 확인해 주세요'; st.style.color = 'var(--gold)'; }
 }
 
 // ── 📷 카메라 다시 연결 (c21 · 2026-11-01 — "유투브 또 이러네ㅜㅜ") ──
@@ -3262,7 +3101,7 @@ function renderFreeLive() {
     const names = (_liveTeams.a.length || _liveTeams.b.length)
       ? `<b>${psEsc(_liveTeams.a.join(' / ') || '팀 A')}</b> vs <b>${psEsc(_liveTeams.b.join(' / ') || '팀 B')}</b> · `
       : '';
-    sub.innerHTML = `${names}시간이 다 되면 자동으로 꺼져요. 명장면은 오른쪽 <b>🎬 하이라이트</b> 레일에서 저장해요.`
+    sub.innerHTML = `${names}시간이 다 되면 자동으로 꺼져요. 명장면은 <b>🎬 하이라이트</b>(가로 화면은 오른쪽, 세로 화면은 아래)에서 저장해요.`
       + (_watchUrl ? `<div class="free-live-link">📺 ${psEsc(_watchUrl)}</div>` : '');
     act.innerHTML = `
       ${_watchUrl ? `<button class="btn btn-shuffle" onclick="copyWatchUrl()">🔗 시청 링크 복사</button>` : ''}
@@ -3276,7 +3115,7 @@ function renderFreeLive() {
     return;
   }
   st.textContent = '📡 대기 중';
-  sub.textContent = '리그 경기가 아니어도 지금 코트를 유튜브로 방송할 수 있어요. (하이라이트는 방송 없이도 오른쪽 레일에서 언제든)';
+  sub.textContent = '리그 경기가 아니어도 지금 코트를 유튜브로 방송할 수 있어요. (하이라이트 저장은 방송 없이도 언제든 — 가로 화면은 오른쪽, 세로 화면은 아래)';
   act.innerHTML = `<button class="btn btn-primary" onclick="openFreeLive()">▶️ 라이브 시작</button>`;
 }
 
@@ -3555,7 +3394,7 @@ if ('serviceWorker' in navigator) {
 -->
 <script>
 (function () {
-  var BUILD = "c26";   // ⚠️ 배포마다 위 <!--COURTBUILD:xx--> 와 함께 올릴 것
+  var BUILD = "c28";   // ⚠️ 배포마다 위 <!--COURTBUILD:xx--> 와 함께 올릴 것
   var el = document.getElementById('app-build');
   if (el) el.textContent = '앱 ' + BUILD;
 
