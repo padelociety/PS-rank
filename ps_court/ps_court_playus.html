@@ -844,7 +844,7 @@ body {
            c22(2026-11-17): 자유 라이브 — 팀 A·B 칸 대신 유튜브 제목 한 칸 · [📅 오늘 날짜(요일)]·[개인 레슨]·[PSA 그룹 레슨]·
                             센터 코치 버튼('OOO 코치') · 60분.
            c28(2026-12-17): 인스타 스토리 안내·버튼·창을 뺐다(하이라이트는 앱에만) — 사용자 "인스타그램에 올린다는 것도 태블릿에서 없애줘". -->
-      <!--COURTBUILD:c28--><div id="app-build" style="font-size:10px;font-weight:700;color:var(--text-dim);margin-bottom:4px;letter-spacing:.5px">앱 c28</div>
+      <!--COURTBUILD:c29--><div id="app-build" style="font-size:10px;font-weight:700;color:var(--text-dim);margin-bottom:4px;letter-spacing:.5px">앱 c29</div>
       <div class="step-indicator" id="step-label">STEP 1 / 4</div>
       <div class="step-dots">
         <div class="step-dot active" id="dot-1"></div>
@@ -1035,6 +1035,8 @@ let teamA = [], teamB = []; // 이름 배열 — **이 화면용(실명)**. 코�
 // 방송 이름 배열 — 바깥으로 나가는 곳(Firebase TV·OBS · 앱 라이브 카드 · 유튜브 제목·설명·썸네일 · 하이라이트)은
 // 전부 이걸 쓴다. 회원이 '방송 이름 = 닉네임' 을 고르면 닉네임이 들어 있다(2026-10-10 · c15 · psAirName).
 let teamAAir = [], teamBAir = [];
+// 닉네임으로 나가는 이름 — 점수판(TV·OBS)이 이 이름은 줄이지 않게 [이름, 이름] 쌍으로 싣는다(c29 · 2026-12-18 · 사용자 "닉네임일경우 특히" 자르면 안 된다).
+let airKeepNames = [];
 let teamAIds = [], teamBIds = [];
 let teamAPar = [], teamBPar = []; // 각 선수 PAR 객체 (표시용)
 // 프로필 사진 URL — **유튜브 라이브 썸네일**에 쓴다(그 경기 선수 얼굴이 목록에 뜨게).
@@ -1636,6 +1638,9 @@ function applyTeams(aArr, bArr) {
   teamBPar = (bArr || []).map(u => (u && u.par) || null);
   teamAPhotos = (aArr || []).map(psAirPhoto);
   teamBPhotos = (bArr || []).map(psAirPhoto);
+  airKeepNames = [...(aArr || []), ...(bArr || [])]
+    .filter(u => u && typeof u === 'object' && u.onAir && u.onAir.mode === 'nickname')
+    .map(psAirName).filter(Boolean);
 }
 
 // 프로필 사진 URL. 파일 이름만 오던 시절(2026-09 이전 백엔드)에도 안 깨지게 —
@@ -1913,6 +1918,7 @@ function pushToFirebase(opts) {
     nameA: teamAAir.join(' / ') || 'Team A',
     nameB: teamBAir.join(' / ') || 'Team B',
     setsA, setsB, gameA, gameB,
+    nameHints: airKeepNames.map(n => [n, n]),
     fresh: !!(opts && opts.fresh),
     // 리그가 정한 40-40 규칙을 스코어보드로 — 26S2 엔 이 값이 없어서 심판이 기기마다
     // [Golden] 을 손으로 켰고, 잊으면 TV 에 배너가 안 떴다.
@@ -3394,7 +3400,7 @@ if ('serviceWorker' in navigator) {
 -->
 <script>
 (function () {
-  var BUILD = "c28";   // ⚠️ 배포마다 위 <!--COURTBUILD:xx--> 와 함께 올릴 것
+  var BUILD = "c29";   // ⚠️ 배포마다 위 <!--COURTBUILD:xx--> 와 함께 올릴 것
   var el = document.getElementById('app-build');
   if (el) el.textContent = '앱 ' + BUILD;
 
@@ -3471,7 +3477,7 @@ onValue(connRef, snap => {
  * @param deuceLimit 리그가 정한 40-40 규칙 (0=골든 · 2=2듀스 …). fresh 일 때만 쓴다 —
  *              매 동기화마다 덮으면 심판이 경기 도중 손으로 바꾼 규칙이 한 점마다 되돌아간다.
  */
-window.syncToFirebase = function({ title, nameA, nameB, setsA, setsB, gameA, gameB, visible, fresh, deuceLimit }) {
+window.syncToFirebase = function({ title, nameA, nameB, setsA, setsB, gameA, gameB, visible, fresh, deuceLimit, nameHints }) {
   const el = document.getElementById('fb-status');
   const S = {
     title: title || 'PS i-League',
@@ -3481,6 +3487,8 @@ window.syncToFirebase = function({ title, nameA, nameB, setsA, setsB, gameA, gam
     // 경기 중이면 스코어보드 표시(true). 종료 시 setScoreboardVisible(false)로 숨김.
     visible: visible !== false,
     deuce: 0, starForce: false, starPoint: false, goldenPoint: false, run: null,
+    // 닉네임은 줄이지 않는다 — TV·OBS shortPersonName 이 '자기 자신이 힌트' 인 이름을 그대로 둔다(c29).
+    nameHints: Array.isArray(nameHints) ? nameHints : [],
   };
   if (fresh) {
     S.gamelog = []; S.startedAt = 0;
