@@ -493,3 +493,31 @@ def transition_line(before: str, after: str, health: dict) -> str:
     if after:
         return f"⚠️ 방송 상태: {health.get('text') or after} [{nums}]"
     return f"✅ 방송 상태 정상으로 돌아옴 (전: {_SHORT.get(before, before)}) [{nums}]"
+
+# ── 방송 화면 문제 알림 (2026-12-25 · 사용자 "PSA에서 리그 라이브 가끔 검은색화면으로 전환돼" → "푸시 알림 만들어줘") ──
+# 화면이 안 나가는 문제(카메라 화면 깨짐 · 카메라 끊김 · 유튜브 초록 화면)가 ALERT_AFTER_S 넘게 이어지면 한 번 'down',
+# 풀리면 한 번 'up'. 서버가 저절로 고치는 짧은 깨짐(카메라 다시 열기 · 약 40초)은 알리지 않는다.
+# '재연결 중' 은 그 셋보다 앞서 화면 상태를 가린다 — 그동안은 기다린다(풀린 것으로 치지 않는다).
+ALERT_ISSUES = ('output', 'camera', 'frame')
+ALERT_AFTER_S = 60
+
+
+def alert_step(mem: dict, issue: str, now_s: float):
+    """감시 한 바퀴의 문제(issue) → 보낼 것 None 또는 (kind 'down'|'up', 문제, 이어진 분).
+    mem = {'since': 시작 초|None, 'sent': 알린 문제|'' , 'issue': 지금 문제} — 이 함수가 고친다."""
+    issue = issue or ''
+    if issue in ALERT_ISSUES:
+        if mem.get('since') is None:
+            mem['since'] = now_s
+        mem['issue'] = issue
+        if not mem.get('sent') and now_s - mem['since'] >= ALERT_AFTER_S:
+            mem['sent'] = issue
+            return ('down', issue, int(round((now_s - mem['since']) / 60.0)))
+        return None
+    if issue == 'reconnecting':
+        return None
+    out = None
+    if mem.get('sent'):
+        out = ('up', mem['sent'], int(round((now_s - (mem['since'] if mem.get('since') is not None else now_s)) / 60.0)))
+    mem.update({'since': None, 'sent': '', 'issue': ''})
+    return out

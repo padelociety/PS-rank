@@ -1044,6 +1044,7 @@ def _health_tick(now_t: float = None):
     if not active or not bid:
         with state_lock:
             health_state.update({'broadcast_id': None, 'health': None, 'reconnects': 0, 'since': None})
+        _alert_mem.update({'since': None, 'sent': '', 'issue': ''})
         _health_mem.update({'prev': None, 'prev_t': 0.0, 'cams': {}, 'yt': None, 'tick': 0, 'issue': '', 'reconnecting': False,
                             'frame': None})
         return None
@@ -1096,7 +1097,77 @@ def _health_tick(now_t: float = None):
     with state_lock:
         if stream_state.get('broadcast_id') == bid:
             health_state.update({'broadcast_id': bid, 'health': h, 'since': since})
+    try:
+        _alert_tick(h, now_t)
+    except Exception as e:
+        logger.warning(f"방송 알림 판단 오류(무시): {e}")
     return h
+
+
+# ── 방송 화면 문제 푸시 (2026-12-25 · 사용자 "PSA에서 리그 라이브 가끔 검은색화면으로 전환돼" → "푸시 알림 만들어줘") ──
+# 카메라 화면 깨짐(검정·초록) · 카메라 끊김 · 유튜브 초록 화면이 1분 넘게 이어지면 백엔드 POST /api/stream/alert 로 한 번,
+# 풀리면 한 번 — 백엔드가 그 센터 관리자·슈퍼어드민 예약앱에 푸시한다. 언제 보낼지는 stream_health.alert_step 하나.
+# 키는 하이라이트 업로드 키(config.highlight.upload_key) · 끄기 config "stream_alert": {"enabled": false}.
+ALERT_ON = (config.get('stream_alert') or {}).get('enabled', True) is not False
+_alert_mem = {'since': None, 'sent': '', 'issue': ''}
+alert_state = {'last': None}
+
+
+def _alert_payload(kind, issue, minutes, h):
+    import socket
+    with state_lock:
+        st = dict(stream_state)
+        cams = list(camera_frame_state.get('sources') or [])
+    frame = _health_mem.get('frame') or {}
+    bad_src = next((c.get('name') for c in cams if c.get('label')), '') or ''
+    label = next((c.get('label') for c in cams if c.get('label')), '') or ''
+    try:
+        host = socket.gethostname()
+    except Exception:
+        host = ''
+    return {
+        'kind': kind, 'issue': issue, 'centerId': CONTROL_CENTER_ID or '',
+        'text': (h or {}).get('text') or '',
+        'note': frame.get('note') or '',
+        'source': (f"{bad_src} · {label}" if bad_src and label else bad_src)[:200],
+        'title': (st.get('title') or '')[:300],
+        'matchNumber': int(st.get('match_number') or 0),
+        'minutes': max(0, int(minutes or 0)),
+        'server': f"{host}:{SERVER_PORT}"[:200],
+    }
+
+
+def _send_alert(payload):
+    """백엔드로 보낸다(뒤에서) — 실패는 로그만. 다시 보내지 않는다(다음 문제 때 또 간다)."""
+    key = HIGHLIGHT_CFG.get('upload_key') or ''
+    if not key:
+        logger.warning("방송 알림 생략 — config.highlight.upload_key 없음")
+        return
+    try:
+        import requests
+        api = (HIGHLIGHT_CFG.get('api_base') or 'https://api.padelsociety.co.kr').rstrip('/')
+        r = requests.post(f"{api}/api/stream/alert", headers={'x-upload-key': key}, json=payload, timeout=15)
+        ok = r.ok
+        logger.info(f"📣 방송 알림({payload['kind']} · {payload['issue']}) → {r.status_code}"
+                    + ('' if ok else f" {r.text[:160]}"))
+        with state_lock:
+            alert_state['last'] = {'at': datetime.now(timezone.utc).isoformat(), 'kind': payload['kind'],
+                                   'issue': payload['issue'], 'status': r.status_code}
+    except Exception as e:
+        logger.warning(f"방송 알림 보내기 실패(무시): {e}")
+
+
+def _alert_tick(h, now_t):
+    """감시 한 바퀴 뒤 — 보낼 게 있으면 뒤에서 보낸다. 테스트가 직접 부른다(돌려준 값 = 보낸 payload 또는 None)."""
+    if not ALERT_ON:
+        return None
+    step = stream_health.alert_step(_alert_mem, (h or {}).get('issue') or '', now_t)
+    if not step:
+        return None
+    kind, issue, minutes = step
+    payload = _alert_payload(kind, issue, minutes, h)
+    threading.Thread(target=_send_alert, args=(payload,), daemon=True).start()
+    return payload
 
 
 def _health_loop():
@@ -1318,6 +1389,8 @@ def health():
         'encoder_reset': getattr(obs, 'encoder_reset_status', None),
         # 마지막 라이브 시작 실패(2026-12-16) — at 이 null 이면 이 서버가 켜진 뒤 실패 없음. 로그 파일이 없는 PC 에서도 원인이 보인다.
         'last_start_error': _start_error_view(),
+        # 방송 화면 문제 푸시(2026-12-25) — 마지막으로 백엔드에 보낸 알림(kind down/up · issue · status).
+        'stream_alert': dict(alert_state) if ALERT_ON else {'off': True},
     })
 
 
