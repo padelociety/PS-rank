@@ -845,7 +845,7 @@ body {
                             센터 코치 버튼('OOO 코치') · 60분.
            c28(2026-12-17): 인스타 스토리 안내·버튼·창을 뺐다(하이라이트는 앱에만) — 사용자 "인스타그램에 올린다는 것도 태블릿에서 없애줘".
            c30(2026-12-27): [다시뽑기]를 같은 카테고리 매치에도(예전엔 브릿지만) · 점수가 있으면 묻는다. -->
-      <!--COURTBUILD:c30--><div id="app-build" style="font-size:10px;font-weight:700;color:var(--text-dim);margin-bottom:4px;letter-spacing:.5px">앱 c30</div>
+      <!--COURTBUILD:c31--><div id="app-build" style="font-size:10px;font-weight:700;color:var(--text-dim);margin-bottom:4px;letter-spacing:.5px">앱 c31</div>
       <div class="step-indicator" id="step-label">STEP 1 / 4</div>
       <div class="step-dots">
         <div class="step-dot active" id="dot-1"></div>
@@ -1088,6 +1088,31 @@ function psDenied(e) {
 }
 
 // 일시적 네트워크 실패 대비 — GET 류는 1~2회 재시도. (와이파이 블립으로 카드 사라지는 것 방지)
+/**
+ * 앱 라이브 배너의 유튜브 주소(c31 · 2026-12-27 · 사용자 "플레이어스 앱에서 라이브 유튜브 라이브 들으면 다 이 화면으로만 넘어가").
+ * 예전엔 리그 주소(PUT /league/update/:id)만 바꿨는데 그 길은 리그 **주 센터** 태블릿만 열려 있어(서버 2026-12-17) PSA 태블릿의
+ * 새 주소가 403 으로 조용히 빠지고 앱이 지난 [무효] 영상으로 갔다. 이제 매치 주소(PUT …/matches/:matchId/youtube — 그 매치 센터
+ * 태블릿이면 된다 · 서버가 리그 주소도 바꾼다) → 옛 서버(404)면 예전 길. 실패하면 상태 줄에 남긴다(조용히 삼키지 않는다).
+ */
+async function pushLiveUrl(leagueId, matchId, url) {
+  try {
+    if (matchId) {
+      try {
+        await psFetch(`/league/${leagueId}/matches/${matchId}/youtube`, { method: 'PUT', body: JSON.stringify({ youtubeUrl: url }) });
+        return true;
+      } catch (e) {
+        if (e.status !== 404) throw e;
+      }
+    }
+    await psFetch(`/league/update/${leagueId}`, { method: 'PUT', body: JSON.stringify({ youtubeUrl: url, isLive: true }) });
+    return true;
+  } catch (e) {
+    console.log('앱 라이브 주소 저장 실패:', e.message);
+    showToast('⚠️ 앱에 라이브 주소를 못 올렸어요 — ' + (e.message || '서버 오류'));
+    return false;
+  }
+}
+
 async function psFetchRetry(path, opts = {}, retries = 2) {
   let lastErr;
   for (let i = 0; i <= retries; i++) {
@@ -2956,13 +2981,8 @@ async function _startStreamOnce(forMatch, startedFor, rec) {
       if (startedFor && (!selectedMatch || String(selectedMatch._id) !== startedFor)) {
         setTimeout(() => stopStream({ matchId: startedFor }), 0);
       }
-      // 앱에서 유튜브 라이브 배너가 뜨도록 리그 youtubeUrl 업데이트
-      if (psToken && selectedLeague && data.watch_url) {
-        psFetch(`/league/update/${selectedLeague._id}`, {
-          method: 'PUT',
-          body: JSON.stringify({ youtubeUrl: data.watch_url, isLive: true }),
-        }).catch(() => {});
-      }
+      // 앱 유튜브 라이브 배너 — 이 매치의 방송 주소를 적는다(서버가 리그 주소도 바꾼다 · c31 · 2026-12-27).
+      if (psToken && selectedLeague && data.watch_url) pushLiveUrl(selectedLeague._id, startedFor, data.watch_url);
     } else {
       _updateStreamStatus('error');
       if (!streamAuthFail(res, data)) showToast('⚠️ 스트리밍 오류: ' + (data.error || '알 수 없는 오류'));
@@ -3414,7 +3434,7 @@ if ('serviceWorker' in navigator) {
 -->
 <script>
 (function () {
-  var BUILD = "c30";   // ⚠️ 배포마다 위 <!--COURTBUILD:xx--> 와 함께 올릴 것
+  var BUILD = "c31";   // ⚠️ 배포마다 위 <!--COURTBUILD:xx--> 와 함께 올릴 것
   var el = document.getElementById('app-build');
   if (el) el.textContent = '앱 ' + BUILD;
 

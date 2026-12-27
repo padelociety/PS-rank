@@ -37,7 +37,7 @@ t('배선 — 켜기 전에 매치 센터를 보고 · /health 에서 자리 센
   if (!body('_startStreamOnce').includes('otherCenterThanStreamPc(matchCenterOf(forMatch, selectedLeague))')) throw new Error('켜기');
   if (!body('checkStreamServer').includes('otherCenterThanStreamPc(tabletPlace.centerId)')) throw new Error('health');
   if (!body('loadTabletPlaces').includes('hqCenterIds')) throw new Error('places');
-  if (!src.includes('<!--COURTBUILD:c30-->')) throw new Error('배지');
+  if (!src.includes('<!--COURTBUILD:c31-->')) throw new Error('배지');
 });
 if (fail) { console.log(`\n${fail} 실패`); process.exit(1); }
 console.log('\nstream_center ok');
