@@ -843,8 +843,9 @@ body {
                             하이라이트 [직전 랠리](앱 + 인스타 자동) · [60초](앱만) 두 개.
            c22(2026-11-17): 자유 라이브 — 팀 A·B 칸 대신 유튜브 제목 한 칸 · [📅 오늘 날짜(요일)]·[개인 레슨]·[PSA 그룹 레슨]·
                             센터 코치 버튼('OOO 코치') · 60분.
-           c28(2026-12-17): 인스타 스토리 안내·버튼·창을 뺐다(하이라이트는 앱에만) — 사용자 "인스타그램에 올린다는 것도 태블릿에서 없애줘". -->
-      <!--COURTBUILD:c29--><div id="app-build" style="font-size:10px;font-weight:700;color:var(--text-dim);margin-bottom:4px;letter-spacing:.5px">앱 c29</div>
+           c28(2026-12-17): 인스타 스토리 안내·버튼·창을 뺐다(하이라이트는 앱에만) — 사용자 "인스타그램에 올린다는 것도 태블릿에서 없애줘".
+           c30(2026-12-27): [다시뽑기]를 같은 카테고리 매치에도(예전엔 브릿지만) · 점수가 있으면 묻는다. -->
+      <!--COURTBUILD:c30--><div id="app-build" style="font-size:10px;font-weight:700;color:var(--text-dim);margin-bottom:4px;letter-spacing:.5px">앱 c30</div>
       <div class="step-indicator" id="step-label">STEP 1 / 4</div>
       <div class="step-dots">
         <div class="step-dot active" id="dot-1"></div>
@@ -1845,11 +1846,14 @@ async function doAssignTeams() {
     });
     const m = res.data;
     selectedMatch = m;
+    // 서버가 점수와 매치 번호를 비웠다 — 화면 사본도 같이(안 비우면 앞 팀 점수로 이어지고 옛 번호로 방송이 나간다)
+    sets = [{a:0,b:0}]; curSet = 0; matchNum = Number(m.matchNumber) || 0;
     syncMatchRow(m);
     applyTeams(m.teamA, m.teamB);
     renderTeamDisplay(true);
     renderParToggle(); // 서버가 돌려준 매치로 — 팀을 다시 뽑아도 PAR 반영은 그대로여야 한다(서버가 안 건드린다)
     renderStep(); // footer 갱신 — 팀 배정됐으니 '매치 시작하기' 버튼으로
+    return true;
   } catch (e) {
     // ⚠️ 예전엔 무슨 에러든 '가능한 조합을 모두 사용했거나...'를 붙였다. 그래서 토큰이
     //    만료돼 401이 떨어져도 페어를 다 쓴 것처럼 보였고, 멀쩡한 조합을 두고 코트에서
@@ -1896,11 +1900,23 @@ function renderTeamDisplay(fresh) {
   renderPairInfo();
 }
 
+// 다시뽑기 — 점수가 있으면 먼저 묻는다(서버가 팀을 바꾸며 점수·번호를 비운다). 두 번 눌러도 한 번만.
+let reshuffling = false;
 async function reshuffleTeams() {
-  sets = [{a:0,b:0}];
-  curSet = 0;
-  document.getElementById('team-display').innerHTML = '<div class="loading-msg"><div class="spinner"></div>다시 배정 중...</div>';
-  await doAssignTeams();
+  if (reshuffling) return;
+  if (sets.some(s => s.a || s.b) && !confirm('팀을 다시 뽑을까요?\n(지금까지 입력한 점수는 지워져요)')) return;
+  const matchId = String(selectedMatch._id);
+  const before = teamKeyOf(selectedMatch);
+  reshuffling = true;
+  try {
+    if (await doAssignTeams() && String(selectedMatch && selectedMatch._id) === matchId && teamKeyOf(selectedMatch) === before)
+      showToast('이 네 분은 다른 조합을 이미 다 썼어요 — 팀은 그대로예요');
+  } finally { reshuffling = false; }
+}
+// 대진 열쇠 — 팀 순서·사람 순서와 무관(다시 뽑았는데 그대로인지 보려고)
+function teamKeyOf(m) {
+  const side = (t) => (t || []).map(p => String((p && p._id) || p)).sort().join('-');
+  return [side(m && m.teamA), side(m && m.teamB)].sort().join('|');
 }
 
 // ── Firebase 동기화 (TV 점수판) ─────────────────────────────
@@ -2384,13 +2400,11 @@ function renderStep() {
   } else if(curStep===3){
     // 팀 미배정 매치는 '팀 랜덤생성하기' 버튼 노출 (배정 전에는 매치 시작 불가)
     const hasTeams = teamA.length && teamB.length;
-    // 브릿지 매치(카테고리 복수)는 팀 배정 후에도 '다시뽑기' 허용 — 부부매치 등 페어 조정용.
-    const isBridge = !!(selectedMatch && selectedMatch.categories && selectedMatch.categories.length > 1);
+    // [다시뽑기]는 **모든 매치**에(c30 · 사용자 "골드들도 팀 재설정 가능하게 … 같은 카테고리끼리라도") — 예전엔 브릿지만.
+    //  같은 네 명의 같은 대진 금지는 서버 assignTeams 가 그대로 본다.
     const assignBtn = !hasTeams
       ? `<button class="btn btn-primary" style="flex:1" onclick="doAssignTeams()">🎲 팀 랜덤생성하기</button>`
-      : (isBridge
-          ? `<button class="btn" style="flex:0 0 auto;padding:0 14px;background:rgba(var(--green-rgb),0.15);color:var(--green);border:1px solid var(--green)" onclick="doAssignTeams()">🎲 다시뽑기</button>`
-          : '');
+      : `<button class="btn" style="flex:0 0 auto;padding:0 14px;background:rgba(var(--green-rgb),0.15);color:var(--green);border:1px solid var(--green)" onclick="reshuffleTeams()">🎲 다시뽑기</button>`;
     const startBtn = hasTeams
       ? `<button class="btn btn-primary" style="flex:1" onclick="goToScore()">▶️ 매치 시작하기</button>`
       : '';
@@ -3400,7 +3414,7 @@ if ('serviceWorker' in navigator) {
 -->
 <script>
 (function () {
-  var BUILD = "c29";   // ⚠️ 배포마다 위 <!--COURTBUILD:xx--> 와 함께 올릴 것
+  var BUILD = "c30";   // ⚠️ 배포마다 위 <!--COURTBUILD:xx--> 와 함께 올릴 것
   var el = document.getElementById('app-build');
   if (el) el.textContent = '앱 ' + BUILD;
 

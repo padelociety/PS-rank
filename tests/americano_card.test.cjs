@@ -52,10 +52,10 @@ t('사용자 값은 textContent — innerHTML 에 이름을 싣지 않는다', (
   if (r.includes('innerHTML')) throw new Error('innerHTML 을 쓴다');
 });
 
-t('빌드 배지 · BUILD · SW 같이(c29 · v62)', () => {
-  has(src, '<!--COURTBUILD:c29-->');
-  has(src, 'var BUILD = "c29";');
-  has(sw, "const CACHE = 'ps-court-v63';");
+t('빌드 배지 · BUILD · SW 같이(c30 · v64)', () => {
+  has(src, '<!--COURTBUILD:c30-->');
+  has(src, 'var BUILD = "c30";');
+  has(sw, "const CACHE = 'ps-court-v64';");
 });
 
 console.log(fail ? `\n${fail}개 실패` : '\n전부 통과');
