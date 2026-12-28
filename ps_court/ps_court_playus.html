@@ -845,7 +845,7 @@ body {
                             센터 코치 버튼('OOO 코치') · 60분.
            c28(2026-12-17): 인스타 스토리 안내·버튼·창을 뺐다(하이라이트는 앱에만) — 사용자 "인스타그램에 올린다는 것도 태블릿에서 없애줘".
            c30(2026-12-27): [다시뽑기]를 같은 카테고리 매치에도(예전엔 브릿지만) · 점수가 있으면 묻는다. -->
-      <!--COURTBUILD:c31--><div id="app-build" style="font-size:10px;font-weight:700;color:var(--text-dim);margin-bottom:4px;letter-spacing:.5px">앱 c31</div>
+      <!--COURTBUILD:c32--><div id="app-build" style="font-size:10px;font-weight:700;color:var(--text-dim);margin-bottom:4px;letter-spacing:.5px">앱 c32</div>
       <div class="step-indicator" id="step-label">STEP 1 / 4</div>
       <div class="step-dots">
         <div class="step-dot active" id="dot-1"></div>
@@ -972,6 +972,14 @@ body {
 
 <!-- 자유 라이브 시작 모달 -->
 <!-- c27(2026-12-17 · 사용자 "다른페어로 다시하기 했다가 시간이 안되서 … 제대로 삭제가 잘 되어야") — 다시하기로 만든 점수 없는 매치를 두고 나갈 때 -->
+<!-- c32(2026-12-28): 점수판이 뜰 코트 — 점수 화면의 [코트 바꾸기]를 눌렀을 때만. -->
+<div class="modal-overlay" id="board-court-modal">
+  <div class="modal">
+    <h3>점수판을 어느 코트에 띄울까요?</h3>
+    <div style="font-size:15px;line-height:1.6;color:var(--text)">이 경기만 바뀌어요.</div>
+    <div class="modal-btns" id="board-court-btns" style="flex-wrap:wrap"></div>
+  </div>
+</div>
 <div class="modal-overlay" id="leave-replay-modal">
   <div class="modal">
     <h3>이 매치는 아직 시작 전이에요</h3>
@@ -1279,6 +1287,62 @@ function tabletMatchView(m, lg, place) {
   if (!court) return 'tbd';
   return court === place.courtId ? 'here' : '';
 }
+/** 같은 센터의 다른 코트로 잡힌 오늘 매치인가 → 'other'. 코트를 바꿔 치는 날이 있어 목록 맨 아래에 따로 보여 준다 —
+ *  이게 없어 '모든 코트' 로 바꿔 열면 점수가 공용 칸으로 가 그 코트 TV·방송에 점수판이 안 떴다(2026-12-28). */
+function otherCourtToday(m, lg, place) {
+  if (!place.courtId || !tbId(m && m.courtId) || matchCenterOf(m, lg) !== place.centerId) return '';
+  return m.status === 'live' || m.date === kstToday() ? 'other' : '';
+}
+function kstToday() { return new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10); }
+function courtLabelOf(id) {
+  const k = tabletPlaces.flatMap(c => c.courts || []).find(x => x._id === tbId(id));
+  return k ? k.label : '다른 코트';
+}
+/** 지금 경기의 센터(태블릿 자리 · 안 정했으면 매치 센터) — 코트 목록까지. 못 읽었으면 undefined. */
+function boardCenter() {
+  const cid = tabletPlace.centerId || matchCenterOf(selectedMatch, selectedLeague);
+  return tabletPlaces.find(c => c._id === cid);
+}
+/** 점수판이 뜰 수 있는 코트들 — 둘 이상일 때만 고른다(코트 하나인 센터의 TV·방송은 공용 칸을 본다). */
+function boardCourts() {
+  const courts = ((boardCenter() || {}).courts || []).filter(k => !k.maintenance);
+  return courts.length > 1 ? courts : [];
+}
+// 지금 경기의 점수판이 뜨는 코트. 저절로 정한다 — 이 태블릿의 코트, '모든 코트' 태블릿이면 **그 매치가 잡힌 코트**.
+// 다른 코트에서 치는 드문 날만 점수 화면의 [코트 바꾸기]를 누른다(그 경기만 · 태블릿 자리는 그대로).
+// ⚠️ 시작할 때 묻지 않는다(2026-12-28 사용자 "이건 좀 별론데. 오늘같이 꼬이는경우 적을듯").
+let boardCourt = '';
+let boardPick = ''; // 손으로 고른 코트 — 다시하기까지 이어지고, 목록에서 매치를 새로 열면 지운다
+function autoBoardCourt() {
+  const booked = tbId(selectedMatch && selectedMatch.courtId);
+  return boardPick || tabletPlace.courtId || (boardCourts().some(k => k._id === booked) ? booked : '');
+}
+/** 경기 중 점수판을 옮긴다 — 앞 칸은 끄고 새 칸에 지금 점수를 새 경기로. */
+function moveBoard() {
+  const next = autoBoardCourt();
+  if (curStep !== 4 || next === boardCourt) return;
+  hideScoreboard();
+  boardCourt = next;
+  pushToFirebase({ fresh: true });
+  renderScoreBoard();
+}
+function askBoardCourt() {
+  document.getElementById('board-court-btns').innerHTML = boardCourts().map(k => `<button class="btn btn-primary" style="flex:1 1 40%" onclick="onBoardCourt('${psEsc(k._id)}')">${psEsc(k.label)}</button>`).join('')
+    + `<button class="btn" style="flex:1 1 100%;background:var(--surface2);color:var(--text);border:1px solid var(--border)" onclick="onBoardCourt('')">취소</button>`;
+  document.getElementById('board-court-modal').classList.add('show');
+}
+function onBoardCourt(id) {
+  document.getElementById('board-court-modal').classList.remove('show');
+  if (!id) return;
+  boardPick = id;
+  moveBoard();
+}
+/** 점수 화면의 한 줄 — 점수판이 지금 어느 코트에 뜨는지. */
+function boardLine() {
+  if (!boardCourts().length) return '';
+  const where = boardCourt && psEsc(courtLabelOf(boardCourt));
+  return `<div class="tb-place${where ? '' : ' warn'}" style="margin:12px 0 0">📺 ${where ? `점수판 · ${where}` : '점수판이 아직 어느 코트에도 안 떠요'}<button onclick="askBoardCourt()">코트 ${where ? '바꾸기' : '고르기'}</button></div>`;
+}
 function tabletPlaceText(p) {
   if (!p || !p.centerId) return '';
   return `${p.centerName || '센터'} · ${p.courtId ? (p.courtLabel || '코트') : '모든 코트'}`;
@@ -1303,7 +1367,7 @@ async function loadTabletPlaces() {
       _hqCenterIds = r.data.hqCenterIds.map(String);
       try { localStorage.setItem('ps_hq_centers', JSON.stringify(_hqCenterIds)); } catch (_) {}
     }
-    if (st) st.textContent = tabletPlaces.length ? '고르면 그 코트의 매치만 보여요(이 태블릿에 기억)' : '이 계정으로 고를 수 있는 센터가 없어요';
+    if (st) st.textContent = tabletPlaces.length ? '고른 코트의 매치가 먼저 보이고, 점수판도 그 코트에 떠요(이 태블릿에 기억)' : '이 계정으로 고를 수 있는 센터가 없어요';
     if (!tabletPlace.centerId && tabletPlaces.length === 1) {
       saveTabletPlace({ centerId: tabletPlaces[0]._id, centerName: tabletPlaces[0].name, courtId: '', courtLabel: '' });
       loadMatches();
@@ -1340,6 +1404,8 @@ function onTabletCourtPick() {
   const c = tabletPlaces.find(x => x._id === tabletPlace.centerId);
   const k = c && (c.courts || []).find(x => x._id === id);
   saveTabletPlace({ ...tabletPlace, courtId: id, courtLabel: k ? k.label : '' });
+  boardPick = '';
+  moveBoard();
   loadMatches();
 }
 
@@ -1369,7 +1435,7 @@ async function loadMatches() {
         const playerCount = (m.players || []).length;
         const teamCount = (m.teamA || []).length + (m.teamB || []).length;
         // 정원이 찬 모집 매치(4명) 또는 이미 팀 배정된 매치
-        const view = tabletMatchView(m, lg, place);
+        const view = tabletMatchView(m, lg, place) || otherCourtToday(m, lg, place);
         if (!view) continue; // 다른 센터·다른 코트 매치
         if (playerCount >= 4 || teamCount >= 4) collected.push({ m, lg, view });
       }
@@ -1382,7 +1448,8 @@ async function loadMatches() {
       // 번호 없는 매치는 뒤로 (번호 매겨진 것 다음)
       return isNaN(ms) ? Number.MAX_SAFE_INTEGER : 100000 + ms / 1e7;
     };
-    collected.sort((x, y) => sortKey(x.m) - sortKey(y.m));
+    const later = (row) => (row.view === 'other' ? 1 : 0); // 다른 코트로 잡힌 것은 맨 아래
+    collected.sort((x, y) => later(x) - later(y) || sortKey(x.m) - sortKey(y.m));
     // 일부 리그 조회 실패로 결과가 비었는데 기존 카드가 있으면 → 기존 유지(빈 화면 깜빡임 방지)
     if (collected.length === 0 && anyFail && allMatches.length > 0) {
       showToast('일부 매치를 못 불러왔어요 — 기존 목록 유지');
@@ -1402,12 +1469,13 @@ async function loadMatches() {
 
 function renderMatchList() {
   const wrap = document.getElementById('match-list-wrap');
-  if (!allMatches.length) {
+  const mine = allMatches.filter(row => row.view !== 'other').length;
+  let empty = '';
+  if (!mine) {
     const where = tabletPlace.centerId ? `${psEsc(tabletPlaceText(tabletPlace))}에 ` : '';
-    wrap.innerHTML = `<div class="loading-msg">${where}표시할 매치가 없어요.<br><span style="font-size:14px">앱에서 모집 매치를 만들고 4명이 모이면 여기에 나타나요.${tabletPlace.courtId ? ' 다른 코트 매치는 그 코트 태블릿에서 보여요.' : ''}</span></div>`;
-    return;
+    empty = `<div class="loading-msg">${where}표시할 매치가 없어요.<br><span style="font-size:14px">앱에서 모집 매치를 만들고 4명이 모이면 여기에 나타나요.${tabletPlace.courtId && !allMatches.length ? ' 다른 코트 매치는 그 코트 태블릿에서 보여요.' : ''}</span></div>`;
   }
-  wrap.innerHTML = `<div class="match-list">${allMatches.map((row, idx) => {
+  const cards = allMatches.map((row, idx) => {
     const { m, lg } = row;
     const ppl = (m.players && m.players.length ? m.players : [...(m.teamA || []), ...(m.teamB || [])]);
     const chips = ppl.filter(Boolean).map(u => `<span class="mp-chip">${psEsc(psName(u))}${parTag(u.par)}</span>`).join('');
@@ -1423,7 +1491,8 @@ function renderMatchList() {
     const timeStr = (m.matchTime && m.matchTime.length >= 16) ? m.matchTime.slice(11, 16) : '';
     const dateStr = m.date ? `<div class="match-date">📅 ${psEsc(m.date)}${timeStr ? ' ' + psEsc(timeStr) : ''}</div>` : '';
     const no = (m.matchNumber && m.matchNumber > 0) ? m.matchNumber : 0; // 미채번이면 카드에 번호 숨김
-    const tbd = row.view === 'tbd' ? '<span class="court-tbd">코트 미정</span>' : '';
+    const tbd = row.view === 'tbd' ? '<span class="court-tbd">코트 미정</span>'
+      : row.view === 'other' ? `<span class="court-tbd">${psEsc(courtLabelOf(m.courtId))}</span>` : '';
     return `
       <div class="match-card" onclick="selectMatch(${idx})">
         <div class="match-card-top">
@@ -1436,7 +1505,17 @@ function renderMatchList() {
         <div class="match-players">${chips}</div>
         ${dateStr}
       </div>`;
-  }).join('')}</div>`;
+  });
+  const listOf = (rows) => (rows.length ? `<div class="match-list">${rows.join('')}</div>` : '');
+  wrap.innerHTML = empty + listOf(cards.slice(0, mine))
+    + (cards.length > mine ? '<div style="margin:22px 2px 10px;font-size:15px;font-weight:700;color:var(--text-dim)">오늘 다른 코트로 잡힌 매치</div>' : '') + listOf(cards.slice(mine));
+}
+/** 다른 코트로 잡힌 매치를 여기서 열 때 묻는 글. */
+function otherCourtText(m) {
+  const [there, here] = [courtLabelOf(m.courtId), tabletPlace.courtLabel || '이 코트'];
+  return `${there}로 잡힌 매치예요. 지금 ${here}에서 치나요?\n\n점수판과 방송은 ${here}로 나가요.`
+    + (m.status === 'live' ? `\n이미 시작한 매치예요 — ${there} 태블릿에서 치고 있으면 [취소]를 눌러 주세요.` : '')
+    + `\n예약은 ${there} 그대로예요(바꾸려면 예약앱 [매치 수정]).`;
 }
 
 // ── 매치 선택 → STEP 2(등급 PAR 반영) → STEP 3(팀 배정) ─────────────────
@@ -1451,8 +1530,10 @@ function renderMatchList() {
 async function selectMatch(idx) {
   const row = allMatches[idx];
   if (!row) return;
+  if (row.view === 'other' && !confirm(otherCourtText(row.m))) return;
   selectedMatch = row.m;
   selectedLeague = row.lg;
+  boardPick = '';
   const pending = String(row.m._id);
   // 항상 초기화 — 이전 매치 팀이 남아있으면 hasTeams 판단 오류 발생
   teamA = []; teamB = []; teamAAir = []; teamBAir = []; teamAIds = []; teamBIds = []; teamAPar = []; teamBPar = [];
@@ -2024,7 +2105,8 @@ function renderScoreBoard() {
           <button class="score-btn plus" onclick="adjustScore(${cs},'b',1)">+</button>
         </div>
       </div>
-    </div>`;
+    </div>
+    ${boardLine()}`;
 }
 
 function switchSet(i) {
@@ -2489,6 +2571,7 @@ async function goToScore() {
     showToast(`⏱️ 저장돼 있던 ${sets.length}세트를 불러왔어요 — 마지막 세트부터 이어서`);
   }
   phase='playing';
+  boardCourt = autoBoardCourt();
   curStep=4;
   renderStep();
   renderScoreSection();
@@ -3434,7 +3517,7 @@ if ('serviceWorker' in navigator) {
 -->
 <script>
 (function () {
-  var BUILD = "c31";   // ⚠️ 배포마다 위 <!--COURTBUILD:xx--> 와 함께 올릴 것
+  var BUILD = "c32";   // ⚠️ 배포마다 위 <!--COURTBUILD:xx--> 와 함께 올릴 것
   var el = document.getElementById('app-build');
   if (el) el.textContent = '앱 ' + BUILD;
 
@@ -3485,7 +3568,7 @@ const db = getDatabase(app);
 // c24(2026-12-10): 코트별 점수판 칸 — 이 태블릿 자리(c23)에서 코트를 골랐으면 'scoreboards/<코트 id>'(그 코트 TV 가 tv.html?court=<코트 id> 로 본다) · 안 골랐으면 예전 공용 칸.
 // sbPathOf 는 pwa-scoreboard 의 tv.html · obs.html · index.html · 대회 앱과 같은 글자다.
   function sbPathOf(key) { return /^[a-f0-9]{24}$/.test(String(key || '')) ? 'scoreboards/' + key : 'scoreboard'; }
-const sbRefNow = () => ref(db, sbPathOf((typeof tabletPlace !== 'undefined' && tabletPlace && tabletPlace.courtId) || ''));
+const sbRefNow = () => ref(db, sbPathOf((typeof boardCourt !== 'undefined' && boardCourt) || (typeof tabletPlace !== 'undefined' && tabletPlace && tabletPlace.courtId) || ''));
 
 const connRef = ref(db, '.info/connected');
 onValue(connRef, snap => {

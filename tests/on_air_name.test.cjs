@@ -46,6 +46,7 @@ function tablet(over = {}) {
     const psFetch = async (u, o) => { ctx.posts.push([u, JSON.parse(o.body)]); return {}; };
     function parTag() { return ''; }
     function renderPairInfo() {}
+    function boardLine() { return ''; }
     ${NAME_FNS.map(body).join('\n')}
     ${body('pushToFirebase')}
     ${body('broadcastLiveToApp')}
@@ -200,13 +201,13 @@ const EMPTY_NICK = { _id: 'u4', lastNameKorean: '설', firstNameKorean: '정수'
     assert(html.includes('📺 &lt;img src=x&gt;'), '이스케이프한 안내가 없다');
   });
 
-  await t('⑥ 빌드 배지 셋(COURTBUILD · 앱 표시 · BUILD)이 같고 c30 · SW CACHE v64', () => {
+  await t('⑥ 빌드 배지 셋(COURTBUILD · 앱 표시 · BUILD)이 같고 c32 · SW CACHE v66', () => {
     const a = (/<!--COURTBUILD:([A-Za-z0-9._]+)-->/.exec(src) || [])[1];
     const b = (/>앱 ([A-Za-z0-9._]+)<\/div>/.exec(src) || [])[1];
     const c = (/var BUILD = "([A-Za-z0-9._]+)";/.exec(src) || [])[1];
     assert(a && a === b && b === c, `배지가 갈라졌다: ${a} · ${b} · ${c}`);
-    assert(a === 'c31', '배지 ' + a);
-    assert(sw.includes("const CACHE = 'ps-court-v65';"), 'SW CACHE');
+    assert(a === 'c32', '배지 ' + a);
+    assert(sw.includes("const CACHE = 'ps-court-v66';"), 'SW CACHE');
   });
 
   console.log(fails ? `\n실패 ${fails}건\n` : '\n전부 통과\n');

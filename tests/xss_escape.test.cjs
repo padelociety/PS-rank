@@ -70,14 +70,15 @@ const SAFE = {
   saveHighlight: ['kind', 'label', 'STREAM_SERVER'],            // 'rally' 또는 60(버튼 onclick 상수) · 그걸로 만든 말(textContent 줄 · 토스트) · 방송 PC 주소(URL)
   renderTeamDisplay: ['badge', 'parTag(teamAPar[i])', 'parTag(teamBPar[i])', 'airHint(p, teamAAir[i])', 'airHint(p, teamBAir[i])'],
   renderScoreBoard: ["i===curSet?'active':''", 'i', 'i+1', 'tabsHtml', 'airTeamHint(teamA, teamAAir)',
-    'airTeamHint(teamB, teamBAir)', 'sets[cs].a', 'sets[cs].b', 'cs'],  // 숫자 · 이스케이프하는 도우미
+    'airTeamHint(teamB, teamBAir)', 'sets[cs].a', 'sets[cs].b', 'cs', 'boardLine()'],  // 숫자 · 이스케이프하는 도우미
   showDone: ['selectedMatch.division', 'date', 'lgName', 'divStr', 'winner'], // 앞 넷은 textContent 줄 · winner 는 psEsc 조각
   renderStep: ['i', 'curStep', 'assignBtn', 'startBtn', 'cancelBtn', 'backBtn', 'mainBtn'], // 상수 버튼
   renderFreeLive: ["_liveEndsAt ? _fmtLeft(left) : ''", 'names'],  // 숫자 · psEsc 조각
   fillTabletPlaceSelects: ["c._id === tabletPlace.centerId ? ' selected' : ''", "k._id === tabletPlace.courtId ? ' selected' : ''",
     "k.maintenance ? ' (점검 중)' : ''"],                       // 상수(c23 · 이름·id 는 psEsc)
   renderMatchList: ["parTag(u.par)", 'idx', 'div', 'statusTag', 'chips', 'dateStr', "timeStr ? ' ' + psEsc(timeStr) : ''",
-    'where', "tabletPlace.courtId ? ' 다른 코트 매치는 그 코트 태블릿에서 보여요.' : ''", 'tbd'], // where 는 psEsc 조각 · tbd 는 상수 칩
+    'where', "tabletPlace.courtId && !allMatches.length ? ' 다른 코트 매치는 그 코트 태블릿에서 보여요.' : ''", 'tbd',
+    "rows.join('')"], // where 는 psEsc 조각 · tbd 는 상수 칩이거나 psEsc 한 코트 이름 · rows 는 위에서 만든 카드
 };
 // 변수를 통째로 되돌리는 자리(저장해 둔 버튼 모양) — 템플릿이 아니다.
 const RESTORE_ONLY = { saveHighlight: /btn\.innerHTML = original/ };
@@ -147,6 +148,8 @@ const checkProxies = async (scriptText, fb) => {
   await t('② 미리 이스케이프해 두는 자리 — nm · lgName · no · state · winner', () => {
     assert(/const nm = \(id\) => psEsc\(/.test(body('renderPairInfo')), 'renderPairInfo nm');
     assert(body('renderPairInfo').includes('${psEsc(state)}'), 'renderPairInfo state');
+    assert(body('boardLine').includes("psEsc(courtLabelOf(boardCourt))"), 'boardLine 코트 이름');
+    assert(body('renderMatchList').includes('${psEsc(courtLabelOf(m.courtId))}'), 'renderMatchList 코트 이름');
     const ps = body('renderParStep');
     assert(/const lgName = psEsc\(/.test(ps) && ps.includes('#${psEsc(m.matchNumber)}'), 'renderParStep lgName·no');
     const sd = body('showDone');

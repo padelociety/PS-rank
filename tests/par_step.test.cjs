@@ -38,7 +38,8 @@ const body = (name) => {
 const FNS = ['selectMatch', 'fetchFreshMatch', 'syncMatchRow', 'showTeamStep', 'parApplyOn', 'parStateOf',
   'parApplyLocked', 'renderParToggle', 'goParStep', 'renderParStep', 'chooseParApply', 'replayDifferentPair',
   'goToScore', 'goBack', 'applyTeams', 'psPhoto', 'psName', 'psAirName', 'psAirPhoto',
-  'parSkipNote', 'saveConfirmText', 'isReplayLeftover', 'leaveReplay', 'leaveToList', 'cancelMatch', 'parDoneLine', 'showDonePar', 'showDone', 'saveMatch', 'psEsc', 'psDenied', 'tbId'];
+  'parSkipNote', 'saveConfirmText', 'isReplayLeftover', 'leaveReplay', 'leaveToList', 'cancelMatch', 'parDoneLine', 'showDonePar', 'showDone', 'saveMatch', 'psEsc', 'psDenied', 'tbId',
+  'tbLeagueCenters', 'matchCenterOf', 'boardCenter', 'boardCourts', 'autoBoardCourt'];
 
 // 새 매치의 PAR 칸 — 진짜 서버(backend utils/leagueMatchType.newMatchParFields)와 같은 모양(c16).
 // 켬 리그(기본) = 태블릿의 '켬' 그대로, 끔 리그 = '반영 안 함'. 모노repo 에선 아래 ⑫ 가 백엔드 함수와 대조한다.
@@ -117,7 +118,7 @@ function makeTablet(srv, rows, opts = {}) {
   const els = {};
   const ctx = {
     srv, rows, toasts: [], alerts: [], steps: [], confirms: [], els,
-    listGate: opts.listGate || null,
+    listGate: opts.listGate || null, places: opts.places || [],
     document: { getElementById: (id) => (els[id] = els[id] || { innerHTML: '', textContent: '', className: '', style: {},
       _cls: new Set(), get classList() { const c = this._cls; return { add: (x) => c.add(x), remove: (x) => c.delete(x), contains: (x) => c.has(x) }; } }) },
   };
@@ -127,6 +128,8 @@ function makeTablet(srv, rows, opts = {}) {
     let curStep = 1, allMatches = ctx.rows, leagueMatchesById = {};
     let selectedMatch = null, selectedLeague = null;
     let tabletPlace = { centerId: '', centerName: '', courtId: '', courtLabel: '' };
+    let tabletPlaces = ctx.places, boardPick = '', boardCourt = '';
+    function renderScoreBoard() {}
     let teamA = [], teamB = [], teamAAir = [], teamBAir = [], teamAIds = [], teamBIds = [], teamAPar = [], teamBPar = [], teamAPhotos = [], teamBPhotos = [];
     let sets = [{a:0,b:0}], curSet = 0, phase = 'playing', matchNum = 0;
     ${src.match(/let parDecidedFor = null;[^\n]*/)[0]}
@@ -163,7 +166,7 @@ function makeTablet(srv, rows, opts = {}) {
     ${FNS.map(body).join('\n')}
     return {
       selectMatch, chooseParApply, replayDifferentPair, goToScore, goBack, leaveReplay, cancelMatch, goParStep, saveMatch, saveConfirmText, parDoneLine,
-      get: () => ({ curStep, selectedMatch, sets, parDecidedFor, parPrevState, parError, teamA, teamB, teamAAir, teamBAir, teamAIds, teamBIds, teamAPhotos }),
+      get: () => ({ curStep, selectedMatch, sets, parDecidedFor, parPrevState, parError, teamA, teamB, teamAAir, teamBAir, teamAIds, teamBIds, teamAPhotos, boardCourt }),
       done: (m, lg) => { selectedMatch = m; selectedLeague = lg; applyTeams(m.teamA, m.teamB); curStep = 5; },
       play: (s) => { sets = s; curSet = s.length - 1; },
     };
@@ -216,6 +219,17 @@ const curBtn = (html) => (/class="par-opt (on|off) current"/.exec(html) || [])[1
     s = tab.get();
     assert(s.curStep === 4, '정했는데 시작이 안 된다');
     assert(srv.calls.some((c) => c[0] === 'PATCH' && /"status":"live"/.test(c[2])), '라이브 전환 없음');
+  });
+
+  await t('③-2 코트를 안 고른 태블릿 — 묻지 않고 그 매치가 잡힌 코트로 점수판이 나간다(c32)', async () => {
+    const m = base({ matchType: 'Competitive', parForced: true, centerId: 'AC', courtId: 'k1' });
+    const places = [{ _id: 'AC', name: '아카데미', courts: [{ _id: 'k1', label: '코트 1' }, { _id: 'k2', label: '코트 2' }] }];
+    const tab = makeTablet(makeServer([m]), [{ m: { ...m }, lg: { ...LG, centerId: 'AC' } }], { places });
+    await tab.selectMatch(0);
+    await tab.chooseParApply(true);
+    await tab.goToScore();
+    assert(tab.get().curStep === 4, '바로 시작하지 않는다: ' + tab.get().curStep);
+    assert(tab.get().boardCourt === 'k1', '매치가 잡힌 코트로 안 나간다');
   });
 
   await t('④ 서버가 거절하면 넘어가지 않고 서버 이유를 그대로 적는다', async () => {
@@ -611,10 +625,10 @@ const curBtn = (html) => (/class="par-opt (on|off) current"/.exec(html) || [])[1
     assert(/일정·결제 확인/.test(txt) && /\[무효\]/.test(txt) && /지우지 않아요/.test(txt), '확인 문구: ' + txt);
   });
 
-  await t('빌드 배지 c30 · BUILD · SW v65 같이', () => {
+  await t('빌드 배지 c32 · BUILD · SW v66 같이', () => {
     const sw = fs.readFileSync(path.join(__dirname, '..', 'ps_court', 'ps_court_sw.js'), 'utf8');
-    assert(src.includes('<!--COURTBUILD:c31-->') && src.includes('var BUILD = "c31";') && src.includes('>앱 c31</div>'), '배지');
-    assert(sw.includes("const CACHE = 'ps-court-v65';"), 'SW');
+    assert(src.includes('<!--COURTBUILD:c32-->') && src.includes('var BUILD = "c32";') && src.includes('>앱 c32</div>'), '배지');
+    assert(sw.includes("const CACHE = 'ps-court-v66';"), 'SW');
   });
 
   console.log(fails ? `\n실패 ${fails}건\n` : '\n전부 통과\n');
