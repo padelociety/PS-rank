@@ -845,7 +845,7 @@ body {
                             센터 코치 버튼('OOO 코치') · 60분.
            c28(2026-12-17): 인스타 스토리 안내·버튼·창을 뺐다(하이라이트는 앱에만) — 사용자 "인스타그램에 올린다는 것도 태블릿에서 없애줘".
            c30(2026-12-27): [다시뽑기]를 같은 카테고리 매치에도(예전엔 브릿지만) · 점수가 있으면 묻는다. -->
-      <!--COURTBUILD:c32--><div id="app-build" style="font-size:10px;font-weight:700;color:var(--text-dim);margin-bottom:4px;letter-spacing:.5px">앱 c32</div>
+      <!--COURTBUILD:c33--><div id="app-build" style="font-size:10px;font-weight:700;color:var(--text-dim);margin-bottom:4px;letter-spacing:.5px">앱 c33</div>
       <div class="step-indicator" id="step-label">STEP 1 / 4</div>
       <div class="step-dots">
         <div class="step-dot active" id="dot-1"></div>
@@ -2147,9 +2147,25 @@ async function persistSetsLive() {
   }
 }
 
+// 안 끝난 세트(c33) — 6게임을 못 땄거나 6-5. 서버 backend/utils/leagueSetGuard 와 같은 규칙(테스트가 답을 대조한다).
+// 매치 357 이 3세트 0-2 에서 [세트 저장]이 눌려 그대로 끝났다.
+function unfinishedSet(s) {
+  const hi = Math.max(s.a||0, s.b||0), lo = Math.min(s.a||0, s.b||0);
+  return hi < 6 || (hi === 6 && lo === 5);
+}
+// 안 끝난 마지막 세트가 승패를 바꾸는가 — 빼고 센 승패와 다르면 true.
+function lastSetDecides(list) {
+  const win = l => Math.sign(l.reduce((n, s) => n + Math.sign((s.a||0) - (s.b||0)), 0));
+  const played = list.filter(s => (s.a||0) + (s.b||0) > 0);
+  if (played.length < 2 || !unfinishedSet(played[played.length - 1])) return false;
+  return win(played) !== win(played.slice(0, -1));
+}
+
 function saveSet() {
   const s = sets[curSet];
   if ((s.a||0) === (s.b||0)) { showToast('이 세트 승자가 없어요 (동점은 저장 불가)'); return; }
+  // 1·2세트 — 잘못 눌렀는지 묻는다. 3세트는 saveMatch 가 묻는다(빼고 저장하거나 계속 치거나).
+  if (curSet < 2 && unfinishedSet(s) && !confirm(`${curSet + 1}세트가 ${s.a||0}-${s.b||0}예요. 아직 안 끝난 세트 같아요.\n\n이 점수로 세트를 저장할까요?\n계속 치는 중이면 [취소]를 눌러 주세요.`)) return;
   const winsA = sets.slice(0, curSet+1).filter(x => (x.a||0) > (x.b||0)).length;
   const winsB = sets.slice(0, curSet+1).filter(x => (x.b||0) > (x.a||0)).length;
   persistSetsLive(); // 기다리지 않는다 — 코트 진행이 네트워크에 묶이면 안 된다
@@ -2261,6 +2277,12 @@ async function saveMatch() {
 
   const playedSets = sets.filter(s => (s.a||0) + (s.b||0) > 0).map(s => ({ a: s.a||0, b: s.b||0 }));
   if (!playedSets.length) { showToast('입력된 스코어가 없어요'); return; }
+  // 안 끝난 마지막 세트가 승패를 가르면 그대로는 저장하지 않는다(서버도 막는다) — 빼고 저장하거나 계속 친다.
+  if (lastSetDecides(playedSets)) {
+    const n = playedSets.length, l = playedSets[n - 1];
+    if (!confirm(`${n}세트가 ${l.a}-${l.b}로 아직 안 끝났어요.\n\n계속 치는 중이면 [취소]를 눌러 주세요.\n시간이 다 됐으면 [확인] — ${n}세트를 빼고 저장해요.`)) return;
+    playedSets.pop();
+  }
 
   // 저장 전 확인 다이얼로그 — 실수 방지 (되돌리기 어려움). 등급(PAR) 문장은 이 매치 값대로(saveConfirmText).
   const scoreStr = playedSets.map(s=>`${s.a}-${s.b}`).join(', ');
@@ -3517,7 +3539,7 @@ if ('serviceWorker' in navigator) {
 -->
 <script>
 (function () {
-  var BUILD = "c32";   // ⚠️ 배포마다 위 <!--COURTBUILD:xx--> 와 함께 올릴 것
+  var BUILD = "c33";   // ⚠️ 배포마다 위 <!--COURTBUILD:xx--> 와 함께 올릴 것
   var el = document.getElementById('app-build');
   if (el) el.textContent = '앱 ' + BUILD;
 

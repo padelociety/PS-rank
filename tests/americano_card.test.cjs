@@ -53,9 +53,9 @@ t('사용자 값은 textContent — innerHTML 에 이름을 싣지 않는다', (
 });
 
 t('빌드 배지 · BUILD · SW 같이(c32 · v66)', () => {
-  has(src, '<!--COURTBUILD:c32-->');
-  has(src, 'var BUILD = "c32";');
-  has(sw, "const CACHE = 'ps-court-v66';");
+  has(src, '<!--COURTBUILD:c33-->');
+  has(src, 'var BUILD = "c33";');
+  has(sw, "const CACHE = 'ps-court-v67';");
 });
 
 console.log(fail ? `\n${fail}개 실패` : '\n전부 통과');
