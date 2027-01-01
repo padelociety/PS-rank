@@ -625,10 +625,10 @@ const curBtn = (html) => (/class="par-opt (on|off) current"/.exec(html) || [])[1
     assert(/일정·결제 확인/.test(txt) && /\[무효\]/.test(txt) && /지우지 않아요/.test(txt), '확인 문구: ' + txt);
   });
 
-  await t('빌드 배지 c33 · BUILD · SW v67 같이', () => {
+  await t('빌드 배지 c34 · BUILD · SW v68 같이', () => {
     const sw = fs.readFileSync(path.join(__dirname, '..', 'ps_court', 'ps_court_sw.js'), 'utf8');
-    assert(src.includes('<!--COURTBUILD:c33-->') && src.includes('var BUILD = "c33";') && src.includes('>앱 c33</div>'), '배지');
-    assert(sw.includes("const CACHE = 'ps-court-v67';"), 'SW');
+    assert(src.includes('<!--COURTBUILD:c34-->') && src.includes('var BUILD = "c34";') && src.includes('>앱 c34</div>'), '배지');
+    assert(sw.includes("const CACHE = 'ps-court-v68';"), 'SW');
   });
 
   console.log(fails ? `\n실패 ${fails}건\n` : '\n전부 통과\n');

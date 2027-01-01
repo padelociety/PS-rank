@@ -47,6 +47,8 @@ def get_lan_ip():
     except Exception:
         return 'localhost'
 
+import live_guard
+import pc_link
 import stream_health
 import thumbnail
 from obs_controller import OBSController
@@ -464,6 +466,21 @@ def _live_file_write(data: dict):
         logger.warning(f"방송 기록 파일을 못 썼어요(무시): {e}")
 
 
+def _live_file_touch():
+    """방송 중이라는 표시(10초마다 파일 시각만) — 정전 뒤 '방금까지 방송하던 것' 인지 _recover_leftover 가 이걸로 안다."""
+    try:
+        os.utime(LIVE_FILE)
+    except OSError:
+        pass
+
+
+def _live_file_age() -> float:
+    try:
+        return time.time() - os.path.getmtime(LIVE_FILE)
+    except OSError:
+        return float('inf')
+
+
 def _live_file_set_current(state: dict):
     with _live_file_lock:
         data = _live_file_read()
@@ -541,18 +558,56 @@ def _end_later(broadcast_id: str, delays=None):
     threading.Thread(target=run, daemon=True, name=f'end-{broadcast_id}').start()
 
 
+RESUME_MAX_AGE_S = 15 * 60
+RESUME_LEAGUE_S = 90 * 60
+
+
+def _resume_after_power_cut(cur: dict) -> bool:
+    """방금까지 하던 방송을 같은 유튜브 방송으로 다시 내보낸다. 이미 끝날 시각이 지난 자유 라이브면 안 한다."""
+    now = datetime.now(timezone.utc)
+    ends = cur.get('ends_at')
+    if ends and datetime.fromisoformat(ends) <= now:
+        return False
+    try:
+        obs.connect(retries=40, delay=3)     # PC 가 막 켜졌다 — OBS 가 뜰 때까지(2분)
+    except Exception as e:
+        logger.warning(f"끊겼던 방송을 못 이었어요 — OBS 가 안 떴어요: {e}")
+        return False
+    with stream_op_lock:
+        with state_lock:
+            if stream_state['active']:
+                return False    # 그사이 새 방송이 켜졌다
+            stream_state.update({k: v for k, v in cur.items() if k in stream_state})
+            stream_state.update(active=True, error=None,
+                                ends_at=ends or (now + timedelta(seconds=RESUME_LEAGUE_S)).isoformat())
+        if _restream_same('PC 가 다시 켜짐', guard.use_level)['ok']:
+            logger.info(f"↪️ 끊겼던 방송을 이어 보내요: {cur.get('title') or cur.get('broadcast_id')}")
+            return True
+        with state_lock:
+            _clear_state_locked()
+    return False
+
+
 def _recover_leftover():
     """서버가 뜰 때 — 지난번에 끝내지 못한 방송을 정리한다.
     · 기록된 방송이 있고 OBS 가 **아직 송출 중**이면(서버만 죽었다 다시 뜸) 그 방송을 이어받는다 — 태블릿이 다시
       LIVE 로 보고, 경기 저장이 평소처럼 끈다.
-    · OBS 가 송출 중이 아니면 그 방송을 끝낸다(정전·PC 재시작 — 경기는 이미 끝났다).
+    · OBS 가 송출 중이 아닌데 **15분 안에** 끊긴 방송이면(정전·PC 재시작) 같은 유튜브 방송으로 이어 보낸다(2026-12-30).
+      그사이 경기가 끝났으면 아무도 안 끄니 리그 방송도 90분 뒤 스스로 끈다(ends_at).
+    · 그보다 오래됐으면 그 방송을 끝낸다(경기는 이미 끝났다).
     · '다시 끝낼 것' 에 남은 방송도 끝낸다."""
+    age = _live_file_age()
     data = _live_file_read()
     cur = data.get('current')
     pend = list(data.get('pending_end') or [])
     if not cur and not pend:
         return
     adopted = False
+    with state_lock:
+        now_bid = stream_state.get('broadcast_id') if stream_state['active'] else None
+    if cur and now_bid and cur.get('broadcast_id') == now_bid:
+        # 서버가 뜨고 20초 안에 켠 **새** 방송이다 — 남은 방송으로 알고 끝내면 안 된다(2026-12-30 발견).
+        cur, pend = None, [b for b in pend if b != now_bid]
     if cur and cur.get('broadcast_id'):
         try:
             streaming = obs.is_streaming()
@@ -568,6 +623,8 @@ def _recover_leftover():
                         adopted = True
             if adopted:
                 logger.info(f"↪️ 서버가 다시 떴어요 — OBS 가 송출 중인 방송을 이어받아요: {cur.get('title') or cur.get('broadcast_id')}")
+        elif age <= RESUME_MAX_AGE_S:
+            adopted = _resume_after_power_cut(cur)
         if not adopted:
             logger.info(f"↩️ 지난번에 끝내지 못한 방송을 정리해요: {cur.get('title') or cur.get('broadcast_id')}")
             _end_broadcast_now(cur['broadcast_id'])
@@ -908,8 +965,9 @@ _nodata_mem = {'bid': None, 'next_at': 0.0, 'step': 0, 'seen': 0}
 nodata_state = {'at': None, 'status': '', 'step': 0, 'note': '', 'done': False}
 
 
-def _restream_same(reason: str) -> dict:
-    """OBS 송출만 껐다가 같은 유튜브 방송(같은 키)으로 다시 켠다. {'ok', 'text'}. 유튜브 방송은 끝내지 않는다."""
+def _restream_same(reason: str, before=None) -> dict:
+    """OBS 송출만 껐다가 같은 유튜브 방송(같은 키)으로 다시 켠다. {'ok', 'text'}. 유튜브 방송은 끝내지 않는다.
+    before: 끈 뒤 켜기 전에 할 일(live_guard — 화질 단계 바꾸기)."""
     with stream_op_lock:
         with state_lock:
             active = bool(stream_state['active'])
@@ -923,9 +981,11 @@ def _restream_same(reason: str) -> dict:
         if not (rtmp and key):
             return {'ok': False, 'text': '유튜브 방송 주소를 못 읽었어요'}
         try:
-            obs.stop_stream()
+            obs.stop_stream(**({'grace': 1.0} if before else {}))   # 화질을 낮출 땐 막힌 회선이라 남은 영상을 기다려도 안 나간다
             time.sleep(2.0)
             obs.connect()
+            if before:
+                before()
             obs.set_stream_settings(rtmp, key)
             _fresh_encoder()     # 송출만 껐다 켜면 죽은 인코더에 다시 붙는다 — 리플레이 버퍼까지 내려 새로 띄운다
             obs.start_stream()
@@ -1047,7 +1107,9 @@ def _health_tick(now_t: float = None):
         _alert_mem.update({'since': None, 'sent': '', 'issue': ''})
         _health_mem.update({'prev': None, 'prev_t': 0.0, 'cams': {}, 'yt': None, 'tick': 0, 'issue': '', 'reconnecting': False,
                             'frame': None})
+        guard.on_health(None, now_t)
         return None
+    _live_file_touch()
     if health_state.get('broadcast_id') != bid:
         with state_lock:
             health_state.update({'broadcast_id': bid, 'health': None, 'reconnects': 0, 'since': None})
@@ -1097,6 +1159,7 @@ def _health_tick(now_t: float = None):
     with state_lock:
         if stream_state.get('broadcast_id') == bid:
             health_state.update({'broadcast_id': bid, 'health': h, 'since': since})
+    guard.on_health({**h, 'sending': snap['active']}, now_t)
     try:
         _alert_tick(h, now_t)
     except Exception as e:
@@ -1177,6 +1240,43 @@ def _health_loop():
         except Exception as e:
             logger.warning(f"방송 상태 감시 오류(무시): {e}")
         time.sleep(HEALTH_TICK_S)
+
+
+# ── 끊김 방지 · Playus 서버 연결 (2026-12-30 — live_guard.py · pc_link.py) ─────────
+def _guard_live():
+    with state_lock:
+        return {'id': stream_state['broadcast_id']} if stream_state['active'] and stream_state['broadcast_id'] else None
+
+
+def _guard_busy() -> str:
+    """'op' = 방송을 켜고 끄는 중 · 'live' = 방송 중 · '' = 비었다"""
+    if not stream_op_lock.acquire(blocking=False):
+        return 'op'
+    try:
+        with state_lock:
+            return 'live' if stream_state['active'] else ''
+    finally:
+        stream_op_lock.release()
+
+
+guard = live_guard.Guard(config, obs, live=_guard_live, busy=_guard_busy,
+                         resend=_restream_same, revive=_restart_obs_and_resume,
+                         ingest=lambda: _ingest.get('rtmp') or 'rtmp://a.rtmp.youtube.com/live2')   # 서버만 다시 떴으면 메모리에 없다
+
+
+def _link_report() -> dict:
+    with state_lock:
+        st = dict(stream_state)
+        out = dict(output_state)
+    h = _health_view() if st['active'] else {}
+    return {
+        'version': PROGRAM_VERSION, 'streaming': bool(st['active']), 'obs': bool(getattr(obs, 'client', None)),
+        'issue': (h or {}).get('text') or (out.get('note') if out.get('bad') else '') or '',
+        'quality': guard.quality(), 'title': st.get('title') or '', 'matchNumber': int(st.get('match_number') or 0),
+    }
+
+
+PROGRAM_VERSION = live_guard.version()
 
 
 # ── 리플레이 버퍼 상시 유지 (라이브 아니어도 하이라이트 가능) ──────────
@@ -1361,6 +1461,8 @@ def health():
         'duration_minutes': st.get('duration_minutes') or 0,
         'team_a': st.get('team_a') or [],
         'team_b': st.get('team_b') or [],
+        'quality': guard.quality(),     # 지금 화질 단계(포털로 설치한 PC 만 · 아니면 '')
+        'version': PROGRAM_VERSION,
         # 어느 리그 매치의 방송인가 — 태블릿 상태 줄이 'LIVE · Match 39' 로 그린다(엉뚱한 경기 제목이면 보인다).
         'match_id': st.get('match_id') or '',
         'match_number': st.get('match_number') or 0,
@@ -1608,6 +1710,7 @@ def _start_stream_locked(mode, team_a, team_b, league, category, match_number,
 
         # 2. OBS 설정 + 스트리밍 시작
         obs.connect()
+        guard.use_level()   # 화질 단계(포털로 설치한 PC 만) — 스트림 키는 프로필마다라 키보다 먼저
         obs.set_stream_settings(rtmp_url, stream_key)
         # 카메라 소스를 다시 시작해 소리 밀림을 매 경기 처음으로 되돌린다(2026-11-07 · 실패해도 방송은 켠다).
         obs.refresh_cameras()
@@ -2433,6 +2536,11 @@ if __name__ == '__main__':
     threading.Thread(target=_health_loop, daemon=True, name='health').start()
     threading.Thread(target=_output_loop, daemon=True, name='output-check').start()
     threading.Thread(target=_nodata_loop, daemon=True, name='nodata-guard').start()
+    threading.Thread(target=guard.run, daemon=True, name='live-guard').start()
+    _link_key = str((config.get('link') or {}).get('pc_key') or '')
+    if _link_key:
+        link = pc_link.PcLink(AUTH_API_BASE, _link_key, f'{scheme}://127.0.0.1:{SERVER_PORT}', _link_report)
+        threading.Thread(target=link.run, daemon=True, name='pc-link').start()
     # 지난번에 끝내지 못한 방송 정리·이어받기 — OBS 가 늦게 뜰 수 있어 조금 기다렸다가(2026-10-21)
     _rec = threading.Timer(20.0, _recover_leftover)
     _rec.daemon = True

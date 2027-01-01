@@ -7,34 +7,30 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="PS Court">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="theme-color" content="#0F1B2D">
+<meta name="theme-color" content="#0A252C">
 <link rel="manifest" href="ps_court_playus_manifest.json">
 <link rel="apple-touch-icon" href="https://padelociety.github.io/PS-rank/icon-court-192.png">
 <title>PS Court</title>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 <style>
 :root {
-  /* ── Playus 앱 '클래식 다크' 팔레트 (2026-09-23 사용자 지시: "디자인도 playus 디자인으로") ──
-     값은 flutter/lib/app/utils/constants/app_colors.dart 의 _p(light, **dark**) 두 번째 인자와 같다.
-     TV 스코어보드 클래식 테마와도 같은 계열이다(DESIGN_SYSTEM.md ③).
-     ⚠️ 이름(--gold·--green)은 호출부 36곳이 쓰고 있어 남겼다 — 값만 앱 색이다:
-        --gold  = 앱 primary(틸, 버튼·강조) · --green = 앱 accent(켜짐·A팀) · --warm = B팀.
-     알파를 섞는 색은 *-rgb 로 두고 rgba(var(--x-rgb), .3) 로 쓴다(리터럴 rgba 를 다시 적지 말 것). */
-  --gold: #4CBEAA;          --gold-rgb: 76,190,170;
-  --primary-light: #3E8E9E;
-  --green: #34B39F;         --green-rgb: 52,179,159;
-  --warm: #F2A562;          --warm-rgb: 242,165,98;
-  --bronze: #CD7F32;
-  --silver: #B0BEC5;
-  --bg: #0F1B2D;
-  --surface: #16233A;
-  --surface2: #1B2A41;
-  --surface3: #24364F;
-  --border: #2A3D57;
-  --text: #F1F5F9;
-  --text-dim: #93A4B3;
-  --on-primary: #0F1B2D;
-  --red: #E53E3E;           --red-rgb: 229,62,62;
+  /* ── 잉크 & 포일 (2026-12-30 "디자인도 다시 잘 꾸며줘") — 옆에 걸린 코트 TV 점수판·앱 럭셔리와 같은 색(DESIGN_SYSTEM §1 다크).
+     ⚠️ 이름(--gold·--green)은 호출부가 많아 그대로 쓴다: --gold = 포일(버튼·강조 · A팀) · --warm = B팀 · --green = 켜짐·확정.
+     알파를 섞는 색은 *-rgb 로 두고 rgba(var(--x-rgb), .3) 로 쓴다. */
+  --gold: #D9BC7A;          --gold-rgb: 217,188,122;
+  --green: #7CC3A2;         --green-rgb: 124,195,162;
+  --warm: #8FC1CF;          --warm-rgb: 143,193,207;
+  --bronze: #D69A62;
+  --silver: #B9C6C4;
+  --bg: #0A252C;
+  --surface: #0F3139;
+  --surface2: #153B44;
+  --surface3: #1E4B55;
+  --border: #24505A;
+  --text: #F2ECDC;
+  --text-dim: #9DB2B0;
+  --on-primary: #0A252C;
+  --red: #E0674C;           --red-rgb: 224,103,76;
   --radius: clamp(12px, 2vw, 16px);
   --radius-sm: clamp(8px, 1.5vw, 12px);
 }
@@ -50,34 +46,21 @@ body {
   height: 100dvh; /* 태블릿/모바일: 주소창 포함 100vh로 푸터가 잘리는 문제 보정 */
 }
 
-/* ── 헤더 ── */
+/* ── 헤더 — 한 줄: 로고 · [리그|대회](첫 화면만) · 상태 · 단계 · 설정 ── */
 .header {
-  padding: clamp(12px,2vh,24px) clamp(16px,4vw,48px) clamp(10px,1.5vh,20px);
+  display: flex; align-items: center; gap: clamp(12px,2vw,24px); flex-wrap: wrap;
+  padding: 12px clamp(16px,2.4vw,28px);
   border-bottom: 1px solid var(--border);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
   flex-shrink: 0;
 }
-.header-logo {
-  font-family: 'IBM Plex Sans KR',system-ui,sans-serif;
-  font-weight: 900;
-  font-size: clamp(22px,4vw,34px);
-  letter-spacing: -0.5px;
-  color: var(--text);
-}
-.header-logo-court { color: var(--gold); font-weight: 800; letter-spacing: 1px; font-size: .72em; }
-.header-sub { font-size: clamp(11px,1.5vw,15px); color: var(--text-dim); font-weight: 600; letter-spacing: 1px; }
-.header-right { text-align: right; display:flex; align-items:flex-start; gap:12px; }
+.header-logo { font-weight: 700; font-size: 26px; letter-spacing: -0.5px; line-height: 1.3; }
+.header-logo b { color: var(--gold); }
+.header-right { margin-left: auto; display: flex; align-items: center; gap: 16px; }
+.header-state { text-align: right; font-size: 13px; font-weight: 600; line-height: 1.45; color: var(--text-dim); }
+.header-state .sub { display: flex; gap: 8px; justify-content: flex-end; font-size: 11px; }
 .gear-btn {
-  background: var(--surface2);
-  border: 1px solid var(--border);
-  color: var(--text-dim);
-  border-radius: var(--radius-sm);
-  padding: 8px 12px;
-  font-size: 18px;
-  cursor: pointer;
-  flex-shrink: 0;
+  width: 48px; height: 48px; border-radius: 50%; flex-shrink: 0; cursor: pointer;
+  background: var(--surface2); border: 1px solid var(--border); color: var(--text); font-size: 20px;
 }
 .gear-btn:active { transform: scale(0.94); }
 .step-indicator {
@@ -86,14 +69,14 @@ body {
   font-weight: 700;
   letter-spacing: 1px;
 }
-.step-dots { display: flex; gap: 8px; justify-content: flex-end; margin-top: 8px; }
+.step-dots { display: flex; gap: 6px; justify-content: flex-end; margin-top: 5px; }
 .step-dot {
-  width: 10px; height: 10px;
+  width: 8px; height: 8px;
   border-radius: 50%;
   background: var(--surface3);
   transition: all 0.3s;
 }
-.step-dot.active { background: var(--gold); width: 30px; border-radius: 5px; }
+.step-dot.active { background: var(--gold); width: 24px; border-radius: 4px; }
 .step-dot.done { background: var(--green); }
 
 /* ── 메인 콘텐츠 ── */
@@ -115,78 +98,38 @@ body {
 }
 
 /* ── 타이틀 ── */
-.screen-title {
-  font-family: 'IBM Plex Sans KR',system-ui,sans-serif;
-  font-size: clamp(32px,6vw,56px);
-  letter-spacing: 2px;
-  margin-bottom: 8px;
-  line-height: 1;
-}
-.screen-sub {
-  font-size: clamp(13px,2vw,18px);
-  color: var(--text-dim);
-  font-weight: 600;
-  margin-bottom: clamp(20px,3vh,40px);
-}
+.screen-title { font-size: clamp(26px,3.4vw,34px); font-weight: 700; letter-spacing: -0.5px; line-height: 1.3; }
+.screen-sub { font-size: clamp(14px,1.8vw,17px); color: var(--text-dim); font-weight: 500; margin: 4px 0 clamp(16px,2.4vh,26px); }
+.home-head { display: flex; align-items: center; gap: 12px 18px; flex-wrap: wrap; margin-bottom: 16px; }
 
-/* ── STEP 1: 매치 카드 리스트 ── */
-.match-list {
-  display: grid;
-  grid-template-columns: 1fr; /* 한 카드씩(1열) — 태블릿에서 카드 크게 */
-  gap: clamp(12px,2vw,20px);
-}
+/* ── STEP 1: 매치 — 한 줄에 하나(왼쪽 시각 · 가운데 네 사람) ── */
+.match-list { display: grid; gap: 12px; }
 .match-card {
-  background: var(--surface);
-  border: 2px solid var(--border);
-  border-radius: var(--radius);
-  padding: clamp(16px,2.5vh,24px);
-  cursor: pointer;
-  transition: all 0.18s;
-  text-align: left;
+  display: flex; align-items: center; gap: clamp(14px,2.4vw,28px);
+  background: var(--surface); border: 1px solid var(--border); border-left: 3px solid var(--gold); border-radius: 10px;
+  padding: clamp(14px,2vh,20px) clamp(16px,2.2vw,26px); cursor: pointer; transition: transform .15s, background .15s;
 }
-.match-card:active { transform: scale(0.98); }
-.match-card:hover { border-color: var(--gold); background: rgba(var(--gold-rgb),0.04); }
-.match-card-top {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 14px;
-  flex-wrap: wrap;
-}
-.lg-badge {
-  font-size: clamp(11px,1.5vw,13px);
-  font-weight: 800;
-  padding: 4px 12px;
-  border-radius: 20px;
-  background: rgba(var(--gold-rgb),0.12);
-  color: var(--gold);
-  border: 1px solid rgba(var(--gold-rgb),0.3);
-}
-.div-badge {
-  font-size: clamp(11px,1.5vw,13px);
-  font-weight: 700;
-  padding: 4px 10px;
-  border-radius: 20px;
-  background: var(--surface3);
-  color: var(--text-dim);
-}
-.match-no { margin-left: auto; font-family:'IBM Plex Sans KR',system-ui,sans-serif; font-size: clamp(16px,2.5vw,22px); color: var(--text-dim); letter-spacing:1px; }
-.status-tag { font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 12px; }
-.status-tag.scheduled { background: rgba(168,192,214,0.12); color: var(--silver); }
-.status-tag.live { background: rgba(var(--red-rgb),0.15); color: var(--red); }
-.match-players {
-  display: flex; flex-wrap: wrap; gap: 8px;
-}
+.match-card:active { transform: scale(0.985); background: var(--surface2); }
+.match-when { flex: 0 0 auto; min-width: clamp(84px,10vw,116px); text-align: center; }
+.match-when b { display: block; font-size: clamp(28px,3.6vw,40px); font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; letter-spacing: -1px; }
+.match-when span { font-size: 14px; font-weight: 600; color: var(--gold); }
+.match-body { flex: 1; min-width: 0; }
+.match-go { font-size: 34px; line-height: 1; color: var(--gold); }
+.match-card-top { display: flex; align-items: center; gap: 6px 12px; margin-bottom: 10px; flex-wrap: wrap; font-size: 14px; font-weight: 600; color: var(--text-dim); }
+.lg-badge { color: var(--gold); }
+.match-no { font-variant-numeric: tabular-nums; }
+.status-tag { font-size: 12px; font-weight: 700; padding: 3px 9px; border-radius: 4px; }
+.status-tag.scheduled { background: rgba(var(--green-rgb),0.15); color: var(--green); }
+.status-tag.live { background: var(--red); color: #fff; }
+.match-players { display: flex; flex-wrap: wrap; gap: 8px; }
 .mp-chip {
-  font-size: clamp(13px,2vw,16px);
+  font-size: clamp(16px,2vw,20px);
   font-weight: 700;
-  padding: 6px 12px;
-  border-radius: var(--radius-sm);
+  padding: 6px 14px;
+  border-radius: 6px;
   background: var(--surface2);
-  border: 1px solid var(--border);
 }
-.match-date { margin-top: 12px; font-size: clamp(12px,1.6vw,14px); color: var(--text-dim); font-weight: 600; }
-.par-tag { font-size: 0.82em; font-weight: 800; opacity: 0.95; }
+.par-tag { font-size: 0.82em; font-weight: 700; opacity: 0.95; }
 
 /* ── STEP 2: 팀 배정 ── */
 .team-display {
@@ -195,7 +138,7 @@ body {
   gap: clamp(10px,2vw,20px);
   align-items: center;
   margin-bottom: clamp(16px,2.5vh,28px);
-  max-width: min(680px, 100%);
+  max-width: min(980px, 100%);
 }
 .team-box {
   background: var(--surface);
@@ -209,7 +152,8 @@ body {
 .team-label {
   font-family: 'IBM Plex Sans KR',system-ui,sans-serif;
   font-size: clamp(14px,2.5vw,20px);
-  letter-spacing: 2px;
+  font-weight: 700;
+  letter-spacing: 1px;
   margin-bottom: clamp(10px,1.5vh,16px);
   color: var(--text-dim);
 }
@@ -217,7 +161,7 @@ body {
 .team-box.team-b .team-label { color: var(--warm); }
 .team-player {
   font-size: clamp(15px,2.5vw,22px);
-  font-weight: 800;
+  font-weight: 700;
   color: var(--text);
   padding: clamp(4px,0.8vh,8px) 0;
   line-height: 1.3;
@@ -232,9 +176,9 @@ body {
 }
 .vs-box {
   font-family: 'IBM Plex Sans KR',system-ui,sans-serif;
-  font-size: clamp(24px,4vw,36px);
+  font-size: clamp(20px,2.6vw,28px);
+  font-weight: 700;
   color: var(--text-dim);
-  letter-spacing: 2px;
   text-align: center;
 }
 .used-badge {
@@ -270,7 +214,7 @@ body {
 }
 .pair-info-title {
   font-size: clamp(12px,1.6vw,15px);
-  font-weight: 800;
+  font-weight: 700;
   color: var(--text-dim);
   letter-spacing: 0.5px;
   margin-bottom: 10px;
@@ -291,7 +235,7 @@ body {
 .combo-state {
   flex: 0 0 auto;
   font-size: clamp(11px,1.5vw,13px);
-  font-weight: 800;
+  font-weight: 700;
   padding: 3px 10px;
   border-radius: 20px;
   white-space: nowrap;
@@ -308,7 +252,7 @@ body {
   color: var(--text-dim);
   line-height: 1.7;
 }
-.pair-used b { color: var(--bronze); font-weight: 800; }
+.pair-used b { color: var(--bronze); font-weight: 700; }
 
 /* ── STEP 2: 이 경기를 PAR 에 반영할까 ──
    ⚠️ '경쟁' 이라는 말을 쓰지 않는다(사용자 결정 2026-09-19). 코트에 선 사람에게
@@ -334,7 +278,7 @@ body {
 .par-toggle-text { flex: 1; min-width: 0; }
 .par-toggle-title {
   font-size: clamp(14px,2vw,18px);
-  font-weight: 800;
+  font-weight: 700;
   line-height: 1.3;
 }
 .par-toggle.on  .par-toggle-title { color: var(--green); }
@@ -405,7 +349,7 @@ body {
   font-family: 'IBM Plex Sans KR',system-ui,sans-serif;
   cursor: pointer;
 }
-.par-opt-title { font-size: clamp(17px,2.4vw,22px); font-weight: 800; line-height: 1.3; }
+.par-opt-title { font-size: clamp(17px,2.4vw,22px); font-weight: 700; line-height: 1.3; }
 .par-opt-sub { margin-top: 4px; font-size: clamp(12px,1.6vw,15px); font-weight: 600; color: var(--text-dim); line-height: 1.5; }
 .par-opt.on .par-opt-title { color: var(--green); }
 .par-opt.current.on  { border-color: var(--green); background: rgba(var(--green-rgb),0.10); }
@@ -416,7 +360,7 @@ body {
   padding: 2px 8px;
   border-radius: 999px;
   font-size: 12px;
-  font-weight: 800;
+  font-weight: 700;
   vertical-align: middle;
   background: var(--surface3);
   color: var(--text);
@@ -448,7 +392,7 @@ body {
   flex-direction: column;
   height: 100%;
   gap: 0;
-  max-width: min(680px, 100%);
+  max-width: min(980px, 100%);
   margin: 0 auto;
   width: 100%;
 }
@@ -508,21 +452,20 @@ body {
 .score-side.side-a { border-color: rgba(var(--gold-rgb),0.4); }
 .score-side.side-b { border-color: rgba(var(--warm-rgb),0.35); }
 .score-side-name {
-  font-size: clamp(14px,2.5vw,22px);
-  font-weight: 800;
+  font-size: clamp(18px,min(3.4vw,4vh),34px);
+  font-weight: 700;
   text-align: center;
-  line-height: 1.4;
+  line-height: 1.35;
 }
-.score-side.side-a .score-side-name { color: var(--green); }
-.score-side.side-b .score-side-name { color: var(--gold); }
+.score-side.side-a .score-side-name { color: var(--gold); }
+.score-side.side-b .score-side-name { color: var(--warm); }
 .score-big {
   font-family: 'IBM Plex Sans KR',system-ui,sans-serif;
-  font-size: clamp(56px,min(15vw,18vh),160px);
+  font-size: clamp(64px,min(24vw,28vh),240px);
+  font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: -4px;
   line-height: 1;
   color: var(--text);
 }
-.score-side.side-a .score-big { color: var(--green); }
-.score-side.side-b .score-big { color: var(--gold); }
 .score-btns {
   display: flex;
   gap: 16px;
@@ -552,7 +495,7 @@ body {
   display: flex;
   gap: clamp(8px,1.5vw,16px);
   flex-shrink: 0;
-  background: rgba(15,27,45,0.95);
+  background: var(--bg);
   align-items: stretch;
 }
 .btn {
@@ -562,7 +505,7 @@ body {
   border: none;
   font-family: 'IBM Plex Sans KR',system-ui,sans-serif;
   font-size: clamp(15px,2.5vw,22px);
-  font-weight: 800;
+  font-weight: 700;
   cursor: pointer;
   transition: all 0.2s;
   letter-spacing: 0.5px;
@@ -626,7 +569,7 @@ body {
   padding: 10px 16px;
   border-radius: var(--radius);
   font-size: clamp(14px,2vw,17px);
-  font-weight: 800;
+  font-weight: 700;
   line-height: 1.5;
 }
 .done-par.on  { display: block; color: var(--green); background: rgba(var(--green-rgb),0.10); border: 1px solid rgba(var(--green-rgb),0.45); }
@@ -676,17 +619,17 @@ body {
   flex:0 0 180px; border-left:1px solid var(--border); background:var(--surface);
   display:flex; flex-direction:column; gap:10px; padding:16px 12px;
 }
-.hl-rail-title { font-size:19px; font-weight:900; letter-spacing:1px; color:var(--gold); line-height:1.1; }
+.hl-rail-title { font-size:19px; font-weight:700; letter-spacing:1px; color:var(--gold); line-height:1.1; }
 .hl-rail-title span { display:block; font-size:30px; margin-bottom:6px; }
 .hl-rail-sub { font-size:11px; font-weight:700; color:var(--text-dim); line-height:1.45; margin-bottom:4px; }
 .hl-rail-btn {
-  border:none; border-radius:var(--radius-sm); cursor:pointer; width:100%; padding:18px 0;
-  font-family:'IBM Plex Sans KR',system-ui,sans-serif; font-weight:900; font-size:20px;
-  background:linear-gradient(135deg,var(--primary-light),var(--gold)); color:var(--on-primary); transition: transform .15s, opacity .2s;
+  border:none; border-radius:10px; cursor:pointer; width:100%; padding:18px 0;
+  font-family:'IBM Plex Sans KR',system-ui,sans-serif; font-weight:700; font-size:20px;
+  background:var(--gold); color:var(--on-primary); transition: transform .15s, opacity .2s;
 }
 .hl-rail-btn:active { transform:scale(.97); }
-.hl-rail-btn small { display:block; font-size:11px; font-weight:800; opacity:.75; margin-top:3px; }
-.hl-rail-state { margin-top:auto; font-size:11px; font-weight:800; color:var(--green); line-height:1.4; }
+.hl-rail-btn small { display:block; font-size:11px; font-weight:700; opacity:.75; margin-top:3px; }
+.hl-rail-state { margin-top:auto; font-size:11px; font-weight:700; color:var(--green); line-height:1.4; }
 .hl-rail.off .hl-rail-btn { opacity:.25; pointer-events:none; }
 .hl-rail.off .hl-rail-state { color:var(--text-dim); }
 .hl-rail.busy .hl-rail-btn { opacity:.6; pointer-events:none; }
@@ -694,7 +637,7 @@ body {
 /* 📷 카메라 다시 연결(c21 · 2026-11-01 — 유튜브에 초록 화면만 나갔다) — 하이라이트 레일 맨 아래. 서버가 꺼져 있으면 숨긴다. */
 .hl-cam-btn {
   border:1px solid var(--border); border-radius:var(--radius-sm); cursor:pointer; width:100%; padding:10px 4px;
-  font-family:'IBM Plex Sans KR',system-ui,sans-serif; font-weight:900; font-size:13px; line-height:1.3;
+  font-family:'IBM Plex Sans KR',system-ui,sans-serif; font-weight:700; font-size:13px; line-height:1.3;
   background:transparent; color:var(--text); transition: transform .15s, opacity .2s;
 }
 .hl-cam-btn small { display:block; font-size:10px; font-weight:700; color:var(--text-dim); margin-top:2px; }
@@ -724,31 +667,27 @@ body {
 
 
 /* ── 자유 라이브 카드 (STEP 1 상단) — 리그 매치가 없어도 방송·하이라이트 ── */
-.free-live {
-  background: var(--surface);
-  border: 2px solid rgba(var(--red-rgb),0.35);
-  border-radius: var(--radius);
-  padding: clamp(14px,2vh,20px) clamp(16px,2.5vw,24px);
-  margin-bottom: clamp(12px,2vw,20px);
-}
-.free-live.on { border-color: var(--red); background: rgba(var(--red-rgb),0.06); }
+.quick { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; margin-bottom: 18px; align-items: start; }
+.free-live, .amer { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 14px 18px; }
+.free-live.on { border-color: var(--red); background: rgba(var(--red-rgb),0.10); }
 .free-live.off { opacity: 0.55; }
 .free-live-head { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; }
-.free-live-title { font-family:'IBM Plex Sans KR',system-ui,sans-serif; font-size: clamp(22px,3.5vw,30px); letter-spacing:2px; }
-.free-live-state { font-size: clamp(12px,1.7vw,15px); font-weight: 800; color: var(--text-dim); white-space:nowrap; }
+.free-live-title { font-family:'IBM Plex Sans KR',system-ui,sans-serif; font-size: 18px; font-weight: 700; }
+.free-live-state { font-size: clamp(12px,1.7vw,15px); font-weight: 700; color: var(--text-dim); white-space:nowrap; }
 .free-live.on .free-live-state { color: var(--red); }
 .free-live-timer { font-family:'IBM Plex Sans KR',system-ui,sans-serif; font-size: clamp(26px,4.5vw,40px); letter-spacing:2px; color: var(--gold); line-height:1; }
-.free-live-sub { font-size: clamp(12px,1.7vw,15px); color: var(--text-dim); font-weight:600; margin-top:8px; line-height:1.5; }
+.free-live-sub { font-size: clamp(12px,1.7vw,15px); color: var(--text-dim); font-weight:500; margin-top:4px; line-height:1.5; }
 .free-live-sub b { color: var(--text); }
-.free-live-actions { display:flex; gap:10px; margin-top:12px; flex-wrap:wrap; }
-.free-live-actions .btn { flex: 0 0 auto; padding: clamp(10px,1.4vh,16px) clamp(18px,2.5vw,28px); font-size: clamp(14px,2vw,18px); }
+.free-live-actions { display:flex; gap:10px; margin-top:10px; flex-wrap:wrap; }
+.free-live-actions:empty, .amer-list:empty { display:none; }
+.free-live-actions .btn { flex: 0 0 auto; padding: 11px 20px; font-size: 16px; }
 .btn-red { background: var(--red); color: #fff; }
 .free-live-link { font-size: 12px; color: var(--text-dim); word-break: break-all; margin-top: 8px; }
 .dur-row { display:flex; gap:10px; }
 .dur-chip {
   flex:1; padding: 14px 0; border-radius: var(--radius-sm); cursor:pointer;
   background: var(--surface2); color: var(--text); border: 2px solid var(--border);
-  font-family:'IBM Plex Sans KR',system-ui,sans-serif; font-size: 17px; font-weight: 800;
+  font-family:'IBM Plex Sans KR',system-ui,sans-serif; font-size: 17px; font-weight: 700;
 }
 .dur-chip.on { background: rgba(var(--gold-rgb),0.15); border-color: var(--gold); color: var(--gold); }
 /* 자유 라이브 제목(c22 · 2026-11-17) — 적은 그대로 유튜브 제목 · 넣기 버튼은 커서 자리에 */
@@ -767,17 +706,15 @@ body {
 .fl-preview .v { font-size: 15px; font-weight: 700; margin-top: 2px; word-break: keep-all; }
 
 /* ── 오늘의 아메리카노 — 누르면 보드(/am/:id)가 새 창으로 열린다 ── */
-.amer { background: var(--surface); border: 2px solid rgba(var(--gold-rgb),0.35); border-radius: var(--radius);
-  padding: clamp(14px,2vh,20px) clamp(16px,2.5vw,24px); margin-bottom: clamp(12px,2vw,20px); }
 .amer-list { display:flex; flex-direction:column; gap:10px; margin-top:12px; }
 .amer-row { display:flex; align-items:center; gap:14px; width:100%; text-align:left; cursor:pointer;
   background: var(--surface2); border: 2px solid var(--border); border-radius: var(--radius-sm);
   padding: clamp(12px,1.8vh,16px) clamp(14px,2vw,18px); color: var(--text); font-family:'IBM Plex Sans KR',system-ui,sans-serif; }
 .amer-row .t { font-family:'IBM Plex Sans KR',system-ui,sans-serif; font-size: clamp(22px,3.4vw,28px); letter-spacing:1px; color: var(--gold); min-width: 70px; }
 .amer-row .m { flex:1; min-width:0; }
-.amer-row .p { font-size: clamp(15px,2.2vw,18px); font-weight:800; }
+.amer-row .p { font-size: clamp(15px,2.2vw,18px); font-weight:700; }
 .amer-row .s { font-size: clamp(12px,1.7vw,14px); font-weight:600; color: var(--text-dim); margin-top:2px; }
-.amer-row .go { font-size: clamp(13px,1.9vw,16px); font-weight:800; color: var(--gold); white-space:nowrap; }
+.amer-row .go { font-size: clamp(13px,1.9vw,16px); font-weight:700; color: var(--gold); white-space:nowrap; }
 
 /* ── 설정/로그인 모달 ── */
 .modal-overlay {
@@ -800,8 +737,12 @@ body {
 }
 .modal h3 { font-family:'IBM Plex Sans KR',system-ui,sans-serif; font-size: 28px; letter-spacing: 1px; margin-bottom: 16px; }
 .tb-select { width:100%; padding:12px 14px; border-radius: var(--radius-sm); border:1px solid var(--border); background: var(--surface2); color: var(--text); font-family:'IBM Plex Sans KR',system-ui,sans-serif; font-size:15px; }
-.tb-place { display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin: 0 0 12px; padding: 10px 14px; border-radius: 12px; background: var(--surface2); border:1px solid var(--border); font-size: 15px; font-weight: 700; }
-.tb-place.warn { border-color: var(--red); }
+.tb-place { display:inline-flex; align-items:center; gap:10px; flex-wrap:wrap; padding: 4px 4px 4px 16px; border-radius: 999px; border:1px solid var(--border); font-size: 15px; font-weight: 600; }
+.tb-place.warn { border-color: var(--red); border-radius: 12px; }
+.mode-seg { display:inline-flex; padding:4px; border-radius:999px; background: var(--surface2); }
+[hidden] { display:none !important; }
+.mode-seg button { min-height:44px; padding: 0 28px; border:none; border-radius:999px; background: transparent; color: var(--text-dim); font: inherit; font-size:17px; font-weight:700; cursor:pointer; }
+.mode-seg button.on { background: var(--gold); color: var(--on-primary); cursor: default; }
 .tb-place button { margin-left:auto; padding: 10px 16px; border-radius: 999px; border:1px solid var(--border); background: var(--surface); color: var(--text); font-size: 14px; font-weight:700; cursor:pointer; font-family:'IBM Plex Sans KR',system-ui,sans-serif; min-height:44px; }
 .court-tbd { display:inline-block; padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 700; border: 1px dashed var(--text-dim); color: var(--text-dim); }
 .modal label { display:block; font-size: 13px; font-weight: 700; color: var(--text-dim); margin: 14px 0 6px; }
@@ -824,14 +765,21 @@ body {
 
 <!-- 헤더 -->
 <div class="header">
-  <div>
-    <div class="header-logo">Playus <span class="header-logo-court">COURT</span></div>
-    <div class="header-sub">LEAGUE MATCH</div>
-  </div>
+  <div class="header-logo">Playus<b>.</b></div>
+  <!-- [대회] = 대회 PWA 의 코트 태블릿 모드(openTournament) — 점수 화면을 여기 또 만들지 않는다. 첫 화면에서만 보인다. -->
+  <div class="mode-seg" id="mode-seg"><button class="on" aria-current="page">리그</button><button onclick="openTournament()">대회</button></div>
   <div class="header-right">
-    <div>
-      <div id="stream-status" style="font-size:11px;font-weight:700;color:var(--text-dim);margin-bottom:2px">📡 스트리밍 서버 확인 중...</div>
-      <div id="fb-status" style="font-size:11px;font-weight:700;color:var(--text-dim);margin-bottom:4px">🔴 Firebase 연결 중...</div>
+    <div class="step" id="step-box">
+      <div class="step-indicator" id="step-label">STEP 1 / 4</div>
+      <div class="step-dots">
+        <div class="step-dot active" id="dot-1"></div>
+        <div class="step-dot" id="dot-2"></div>
+        <div class="step-dot" id="dot-3"></div>
+        <div class="step-dot" id="dot-4"></div>
+      </div>
+    </div>
+    <div class="header-state">
+      <div id="stream-status">📡 방송 PC 확인 중...</div>
       <!-- 빌드 표시 — 태블릿이 최신 파일을 받았는지 눈으로 확인하는 용도.
            배포할 때마다 아래 COURTBUILD 와 스크립트의 BUILD 를 함께 올린다.
            c17(2026-10-19): 방송 PC(stream_server) 요청에 운영자 토큰 · 서버·회원 글자 이스케이프 · 보드 창 opener 끊기.
@@ -844,17 +792,11 @@ body {
            c22(2026-11-17): 자유 라이브 — 팀 A·B 칸 대신 유튜브 제목 한 칸 · [📅 오늘 날짜(요일)]·[개인 레슨]·[PSA 그룹 레슨]·
                             센터 코치 버튼('OOO 코치') · 60분.
            c28(2026-12-17): 인스타 스토리 안내·버튼·창을 뺐다(하이라이트는 앱에만) — 사용자 "인스타그램에 올린다는 것도 태블릿에서 없애줘".
-           c30(2026-12-27): [다시뽑기]를 같은 카테고리 매치에도(예전엔 브릿지만) · 점수가 있으면 묻는다. -->
-      <!--COURTBUILD:c33--><div id="app-build" style="font-size:10px;font-weight:700;color:var(--text-dim);margin-bottom:4px;letter-spacing:.5px">앱 c33</div>
-      <div class="step-indicator" id="step-label">STEP 1 / 4</div>
-      <div class="step-dots">
-        <div class="step-dot active" id="dot-1"></div>
-        <div class="step-dot" id="dot-2"></div>
-        <div class="step-dot" id="dot-3"></div>
-        <div class="step-dot" id="dot-4"></div>
-      </div>
+           c30(2026-12-27): [다시뽑기]를 같은 카테고리 매치에도(예전엔 브릿지만) · 점수가 있으면 묻는다.
+           c34(2026-12-30): 맨 위 [리그]·[대회] — [대회]는 이 태블릿 자리·로그인 그대로 대회 점수 화면(대회 PWA 코트 태블릿 모드)을 연다. -->
+      <div class="sub"><span id="fb-status">🔴 연결 중...</span><!--COURTBUILD:c34--><div id="app-build">앱 c34</div></div>
     </div>
-    <button class="gear-btn" onclick="openSettings()" title="설정 / 로그인">⚙</button>
+    <button class="gear-btn" onclick="openSettings()" title="설정 / 로그인" aria-label="설정">⚙</button>
   </div>
 </div>
 
@@ -864,27 +806,27 @@ body {
 
   <!-- STEP 1: 매치 카드 리스트 -->
   <div class="screen active" id="screen-1">
-    <div class="screen-title">리그 매치</div>
-    <div class="screen-sub">정원이 찬 매치를 고르면 등급(PAR) 반영 → 팀 배정 순서로 정해요</div>
+    <div class="home-head"><div class="screen-title">리그 매치</div><div id="tablet-place"></div></div>
+    <div class="quick">
     <!-- 자유 라이브 — 리그 매치 없이도 방송 + 🎬 하이라이트. 시간(90분/2시간/3시간)은 시작할 때 고르고,
          다 되면 서버가 스스로 끈다(태블릿이 꺼져도). 상태 그리기는 renderFreeLive() 하나. -->
     <div class="free-live" id="free-live-card">
       <div class="free-live-head">
-        <div class="free-live-title">🔴 자유 라이브</div>
-        <div class="free-live-state" id="free-live-state">📡 스트리밍 서버 확인 중...</div>
+        <div class="free-live-title">자유 라이브</div>
+        <div class="free-live-state" id="free-live-state">📡 방송 PC 확인 중...</div>
       </div>
-      <div class="free-live-sub" id="free-live-sub">리그 경기가 아니어도 지금 코트를 유튜브로 방송할 수 있어요. (하이라이트 저장은 방송 없이도 언제든 — 가로 화면은 오른쪽, 세로 화면은 아래)</div>
+      <div class="free-live-sub" id="free-live-sub">레슨이나 친선 경기도 유튜브로 방송해요.</div>
       <div class="free-live-actions" id="free-live-actions"></div>
     </div>
     <!-- 오늘의 아메리카노 — 운영 계정 로그인으로 보드를 연다(링크 키 없이). 그리기는 renderAmericano() 하나. -->
     <div class="amer" id="amer-card">
       <div class="free-live-head">
-        <div class="free-live-title">🎾 오늘의 아메리카노</div>
+        <div class="free-live-title">오늘의 아메리카노</div>
         <div class="free-live-state" id="amer-state"></div>
       </div>
       <div class="amer-list" id="amer-list"></div>
     </div>
-    <div id="tablet-place"></div>
+    </div>
     <div id="match-list-wrap">
       <div class="loading-msg"><div class="spinner"></div>매치 불러오는 중...</div>
     </div>
@@ -933,14 +875,14 @@ body {
   <div class="hl-rail-sub">방금 친 장면이 앱 하이라이트에 남아요.<br>방송 중이 아니어도 돼요.</div>
   <button class="hl-rail-btn" onclick="saveHighlight('rally', this)">직전 랠리<small>마지막 랠리만 잘라서</small></button>
   <button class="hl-rail-btn" onclick="saveHighlight(60, this)">최근 60초<small>뒤쪽 60초 그대로</small></button>
-  <div class="hl-rail-state" id="hl-rail-state">📡 스트리밍 서버 확인 중...</div>
+  <div class="hl-rail-state" id="hl-rail-state">📡 방송 PC 확인 중...</div>
   <button class="hl-cam-btn" id="cam-restart-btn" style="display:none" onclick="restartCamera()">📷 카메라 다시 연결<small>방송이 초록·검은 화면일 때</small></button>
 </aside>
 </div>
 
 <!-- 푸터 -->
 <div class="footer" id="footer">
-  <button class="btn btn-primary" id="btn-refresh" onclick="loadMatches()">↻ 새로고침</button>
+  <button class="btn btn-shuffle" id="btn-refresh" onclick="loadMatches()">↻ 새로고침</button>
 </div>
 
 <!-- 설정/로그인 모달 -->
@@ -1016,7 +958,7 @@ body {
     <div class="modal-status" id="fl-status" style="color:var(--text-dim)">제목은 하이라이트 이름에도 같이 남아요.</div>
     <div class="modal-btns">
       <button class="btn btn-back" style="flex:0 0 auto" onclick="closeFreeLive()">닫기</button>
-      <button class="btn btn-primary" id="fl-start-btn" onclick="startFreeLive()">▶️ 라이브 시작</button>
+      <button class="btn btn-primary" id="fl-start-btn" onclick="startFreeLive()">라이브 시작</button>
     </div>
   </div>
 </div>
@@ -1351,7 +1293,7 @@ function renderTabletPlace() {
   const el = document.getElementById('tablet-place');
   if (!el) return;
   if (tabletPlace.centerId) {
-    el.innerHTML = `<div class="tb-place">📍 ${psEsc(tabletPlaceText(tabletPlace))}<span style="font-weight:500;color:var(--text-dim);font-size:13px">이 자리의 리그 매치만 보여요</span><button onclick="openSettings()">자리 바꾸기</button></div>`;
+    el.innerHTML = `<div class="tb-place">📍 ${psEsc(tabletPlaceText(tabletPlace))}<button onclick="openSettings()">자리 바꾸기</button></div>`;
   } else {
     el.innerHTML = `<div class="tb-place warn">📍 이 태블릿 자리(센터·코트)를 정해 주세요<span style="font-weight:500;color:var(--text-dim);font-size:13px">지금은 모든 센터의 매치가 보여요</span><button onclick="openSettings()">정하기</button></div>`;
   }
@@ -1376,6 +1318,7 @@ async function loadTabletPlaces() {
     if (st) st.textContent = '센터·코트를 못 불러왔어요 — ' + ((e && e.message) || '');
   }
   fillTabletPlaceSelects();
+  if (tabletPlaces.length) syncStreamPc();
 }
 function fillTabletPlaceSelects() {
   const cs = document.getElementById('set-center');
@@ -1396,6 +1339,7 @@ function onTabletCenterPick() {
   const id = (document.getElementById('set-center') || {}).value || '';
   const c = tabletPlaces.find(x => x._id === id);
   saveTabletPlace({ centerId: id, centerName: c ? c.name : '', courtId: '', courtLabel: '' });
+  syncStreamPc();
   fillTabletPlaceSelects();
   loadMatches();
 }
@@ -1404,6 +1348,7 @@ function onTabletCourtPick() {
   const c = tabletPlaces.find(x => x._id === tabletPlace.centerId);
   const k = c && (c.courts || []).find(x => x._id === id);
   saveTabletPlace({ ...tabletPlace, courtId: id, courtLabel: k ? k.label : '' });
+  syncStreamPc();
   boardPick = '';
   moveBoard();
   loadMatches();
@@ -1467,6 +1412,13 @@ async function loadMatches() {
   }
 }
 
+/** '2026-12-30' → '오늘' · '12.31 (목)' */
+function matchDayText(ymd) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(ymd || '')) return '';
+  if (ymd === kstToday()) return '오늘';
+  return `${Number(ymd.slice(5, 7))}.${Number(ymd.slice(8))} (${'일월화수목금토'[new Date(ymd + 'T00:00:00Z').getUTCDay()]})`;
+}
+
 function renderMatchList() {
   const wrap = document.getElementById('match-list-wrap');
   const mine = allMatches.filter(row => row.view !== 'other').length;
@@ -1489,21 +1441,23 @@ function renderMatchList() {
         : '';
     // 날짜 + 시간 (matchTime: '2026-06-05T18:30:00' → '18:30')
     const timeStr = (m.matchTime && m.matchTime.length >= 16) ? m.matchTime.slice(11, 16) : '';
-    const dateStr = m.date ? `<div class="match-date">📅 ${psEsc(m.date)}${timeStr ? ' ' + psEsc(timeStr) : ''}</div>` : '';
     const no = (m.matchNumber && m.matchNumber > 0) ? m.matchNumber : 0; // 미채번이면 카드에 번호 숨김
     const tbd = row.view === 'tbd' ? '<span class="court-tbd">코트 미정</span>'
       : row.view === 'other' ? `<span class="court-tbd">${psEsc(courtLabelOf(m.courtId))}</span>` : '';
     return `
       <div class="match-card" onclick="selectMatch(${idx})">
-        <div class="match-card-top">
-          <span class="lg-badge">${psEsc(lg.name || '리그')}</span>
-          ${tbd}
-          ${div}
-          ${statusTag}
-          ${no ? `<span class="match-no">#${psEsc(no)}</span>` : ''}
+        <div class="match-when"><b>${psEsc(timeStr || '--:--')}</b><span>${psEsc(matchDayText(m.date))}</span></div>
+        <div class="match-body">
+          <div class="match-card-top">
+            <span class="lg-badge">${psEsc(lg.name || '리그')}</span>
+            ${div}
+            ${no ? `<span class="match-no">Match ${psEsc(no)}</span>` : ''}
+            ${tbd}
+            ${statusTag}
+          </div>
+          <div class="match-players">${chips}</div>
         </div>
-        <div class="match-players">${chips}</div>
-        ${dateStr}
+        <div class="match-go" aria-hidden="true">›</div>
       </div>`;
   });
   const listOf = (rows) => (rows.length ? `<div class="match-list">${rows.join('')}</div>` : '');
@@ -2513,6 +2467,9 @@ function renderStep() {
   }
   const sl=document.getElementById('step-label');
   if(sl) sl.textContent=curStep<=4?`STEP ${curStep} / 4`:'완료';
+  const seg=document.getElementById('mode-seg'), box=document.getElementById('step-box');
+  if(seg) seg.hidden=curStep!==1;   // 경기를 고른 뒤엔 [대회] 로 빠지지 않게
+  if(box) box.hidden=curStep===1;
 
   document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
   const scr=document.getElementById(`screen-${curStep}`);
@@ -2522,7 +2479,7 @@ function renderStep() {
   // 매치 취소 — STEP 2·3·4 왼쪽 아래 작게 (cancelMatch 안에 확인 창) · c27 부터 2·3 에도
   const cancelBtn = `<button class="btn" style="flex:0 0 auto;padding:0 12px;font-size:13px;background:rgba(var(--red-rgb),0.12);color:var(--red);border:1px solid rgba(var(--red-rgb),0.35);border-radius:12px;" onclick="cancelMatch()">매치 취소</button>`;
   if(curStep===1){
-    footer.innerHTML=`<button class="btn btn-primary" onclick="loadMatches()">↻ 새로고침</button>`;
+    footer.innerHTML=`<button class="btn btn-shuffle" onclick="loadMatches()">↻ 새로고침</button>`;
   } else if(curStep===2){
     // 등급(PAR) 반영 — 고르는 버튼은 화면 안에 있다(누르면 서버에 적고 팀 화면으로).
     footer.innerHTML=`${cancelBtn}<button class="btn btn-back" style="flex:0 0 auto" onclick="goBack()">← 뒤로</button>`;
@@ -2535,7 +2492,7 @@ function renderStep() {
       ? `<button class="btn btn-primary" style="flex:1" onclick="doAssignTeams()">🎲 팀 랜덤생성하기</button>`
       : `<button class="btn" style="flex:0 0 auto;padding:0 14px;background:rgba(var(--green-rgb),0.15);color:var(--green);border:1px solid var(--green)" onclick="reshuffleTeams()">🎲 다시뽑기</button>`;
     const startBtn = hasTeams
-      ? `<button class="btn btn-primary" style="flex:1" onclick="goToScore()">▶️ 매치 시작하기</button>`
+      ? `<button class="btn btn-primary" style="flex:1" onclick="goToScore()">매치 시작하기</button>`
       : '';
     footer.innerHTML=`${cancelBtn}<button class="btn btn-back" style="flex:0 0 auto" onclick="goBack()">← 뒤로</button>${assignBtn}${startBtn}`;
   } else if(curStep===4){
@@ -2693,13 +2650,28 @@ function showToast(msg) {
 //  3) 그 외에는 이 페이지를 스트림 서버가 직접 서빙한 것 → 같은 오리진
 //     (http://PC-IP:5000 직접접속, 또는 cloudflared/ngrok 터널 https 주소 모두 자동 처리)
 //     → localhost 한계·혼합콘텐츠 차단·무선 격리(AP isolation)까지 한 번에 우회
-const STREAM_SERVER = (function () {
+// 2026-12-30: 포털로 설치한 방송 PC 는 코트마다 하나다 — 이 태블릿 자리의 코트에 있으면 서버가 그 PC 로 전달한다(주소 하나로 모든 센터).
+let STREAM_SERVER = streamServerOf(tabletPlace.streamPcId);
+function streamServerOf(pcId) {
   const saved = (localStorage.getItem('ps_stream_server') || '').trim().replace(/\/+$/, '');
   if (saved) return saved;
   const h = location.hostname;
+  if (/^[a-f0-9]{24}$/.test(pcId || '')) return `${PS_API}/stream-pc/${pcId}/pc`;
   if (location.protocol === 'file:' || h.endsWith('github.io')) return 'http://localhost:5000';
   return location.origin;
-})();
+}
+/** 고른 자리의 방송 PC — 코트를 안 골랐으면 그 센터에 하나뿐일 때만. 바뀌면 그 PC 의 상태를 새로 읽는다. */
+function syncStreamPc() {
+  const courts = ((tabletPlaces.find(c => c._id === tabletPlace.centerId) || {}).courts || []).filter(k => k.streamPcId);
+  const hit = tabletPlace.courtId ? courts.find(k => k._id === tabletPlace.courtId) : (courts.length === 1 ? courts[0] : null);
+  const id = hit ? hit.streamPcId : '';
+  if ((tabletPlace.streamPcId || '') !== id) saveTabletPlace({ ...tabletPlace, streamPcId: id });
+  const next = streamServerOf(id);
+  if (next === STREAM_SERVER) return;
+  STREAM_SERVER = next;
+  _streamServerOnline = false; _bufferReady = false; _streamActive = false;
+  checkStreamServer();
+}
 // ── 방송 PC 요청의 머리 (c17 · 2026-10-19) ──
 // ⚠️ stream_server 는 방송을 바꾸는 요청(켜기·끄기·[무효]·🎬 하이라이트)에 **운영자 로그인**을 확인한다 — 예전엔
 //    인증이 없어서 obs.padelsociety.co.kr 터널로 인터넷의 누구나 방송을 켜고 끌 수 있었다. 토큰은 리그 저장과 같은
@@ -2807,9 +2779,9 @@ function _updateStreamStatus(state) {
   const el = document.getElementById('stream-status');
   if (!el) return;
   const map = {
-    offline:  { text: '📡 스트리밍 서버 꺼짐', color: 'var(--text-dim)' },
-    online:   { text: '📡 스트리밍 대기 중', color: 'var(--silver)' },
-    live:     { text: '🔴 LIVE', color: '#E53E3E' },
+    offline:  { text: '📡 방송 PC 꺼짐', color: 'var(--text-dim)' },
+    online:   { text: '📡 방송 준비됨', color: 'var(--silver)' },
+    live:     { text: '🔴 LIVE', color: 'var(--red)' },
     starting: { text: '⏳ 라이브 시작 중...', color: 'var(--gold)' },
     error:    { text: '⚠️ 스트리밍 오류', color: 'var(--red)' },
     otherCenter: { text: '📡 이 센터는 라이브 없음(방송 PC 가 다른 센터)', color: 'var(--text-dim)' },
@@ -3233,8 +3205,8 @@ function renderFreeLive() {
 
   if (!_streamServerOnline) {
     card.classList.add('off');
-    st.textContent = '📡 스트리밍 서버 꺼짐';
-    sub.textContent = '방송 PC(OBS)가 켜져 있어야 해요. 켜지면 여기서 바로 시작할 수 있어요.';
+    st.textContent = '📡 방송 PC 꺼짐';
+    sub.textContent = '방송 PC 를 켜면 여기서 바로 시작할 수 있어요.';
     act.innerHTML = '';
     return;
   }
@@ -3260,8 +3232,8 @@ function renderFreeLive() {
     return;
   }
   st.textContent = '📡 대기 중';
-  sub.textContent = '리그 경기가 아니어도 지금 코트를 유튜브로 방송할 수 있어요. (하이라이트 저장은 방송 없이도 언제든 — 가로 화면은 오른쪽, 세로 화면은 아래)';
-  act.innerHTML = `<button class="btn btn-primary" onclick="openFreeLive()">▶️ 라이브 시작</button>`;
+  sub.textContent = '레슨이나 친선 경기도 유튜브로 방송해요.';
+  act.innerHTML = `<button class="btn btn-primary" onclick="openFreeLive()">라이브 시작</button>`;
 }
 
 // 카운트다운 — 1초마다 숫자만 갱신. 0 이 되면 서버가 끄는 걸 곧 health 로 확인한다(30초 안).
@@ -3412,13 +3384,13 @@ async function startFreeLive() {
     _liveTeams = { a: teamA, b: teamB };
     closeFreeLive();
     _updateStreamStatus('live');
-    showToast(`▶️ 라이브 시작 — ${_durLabel(_flMinutes)} 뒤 자동 종료`);
+    showToast(`라이브 시작 — ${_durLabel(_flMinutes)} 뒤 자동 종료`);
   } catch (e) {
     _updateStreamStatus(_streamServerOnline ? 'online' : 'offline');
     if (fs) { fs.textContent = '⚠️ ' + (e.name === 'TimeoutError' ? '서버 응답이 없어요 — OBS·방송 PC를 확인해주세요' : (e.message || '시작 실패')); fs.style.color = 'var(--red)'; }
     setTimeout(() => checkStreamServer(), 3000);
   }
-  if (btn) { btn.disabled = false; btn.textContent = '▶️ 라이브 시작'; }
+  if (btn) { btn.disabled = false; btn.textContent = '라이브 시작'; }
 }
 
 async function stopFreeLive() {
@@ -3501,6 +3473,20 @@ function openAmericano(id) {
   try { w.opener = null; } catch (_) {}
 }
 
+// ── [대회] (c34 · 2026-12-30 · 사용자 "리그랑 토너먼트 합치자") ─────────────
+// 대회 PWA 를 같은 창에 코트 태블릿 모드로 연다. 토큰은 # 뒤라 서버 요청 로그에 안 남고, 그쪽이 읽자마자 주소에서 지운다.
+const TOURNAMENT_APP = 'https://tournament.padelsociety.co.kr/';
+function tournamentUrl(place, token, here) {
+  const q = new URLSearchParams({ tablet: '1', center: place.centerId, back: here });
+  if (place.courtId) { q.set('court', place.courtId); q.set('label', place.courtLabel || ''); }
+  return TOURNAMENT_APP + '?' + q + '#k=' + encodeURIComponent(token);
+}
+function openTournament() {
+  if (!psToken) { showToast('운영자 로그인이 필요해요 (⚙ 설정)'); openSettings(); return; }
+  if (!tabletPlace.centerId) { showToast('이 태블릿 자리(센터·코트)를 먼저 골라 주세요'); openSettings(); return; }
+  location.href = tournamentUrl(tabletPlace, psToken, location.origin + location.pathname);
+}
+
 // ── 초기화 ──────────────────────────────────────────────────
 renderStep();
 renderTabletPlace();
@@ -3539,14 +3525,14 @@ if ('serviceWorker' in navigator) {
 -->
 <script>
 (function () {
-  var BUILD = "c33";   // ⚠️ 배포마다 위 <!--COURTBUILD:xx--> 와 함께 올릴 것
+  var BUILD = "c34";   // ⚠️ 배포마다 위 <!--COURTBUILD:xx--> 와 함께 올릴 것
   var el = document.getElementById('app-build');
   if (el) el.textContent = '앱 ' + BUILD;
 
   function announce(newBuild) {
     if (!el) return;
     el.textContent = '새 버전 ' + newBuild + ' · 탭하여 갱신';
-    el.style.color = 'var(--gold, #4CBEAA)';
+    el.style.color = 'var(--gold)';
     el.style.cursor = 'pointer';
     el.onclick = function () { location.reload(); };
   }

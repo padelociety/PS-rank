@@ -22,12 +22,16 @@ param(
   [switch]$SkipInstall,
   [switch]$SkipPower,
   [switch]$SkipTasks,
-  [switch]$SkipFirewall
+  [switch]$SkipFirewall,
+  # Portal install (install_live.ps1): no tunnel/SSH/firewall, config is written by live_setup.py,
+  # task names Playus-Live-*. Any failed step makes the script exit 1.
+  [switch]$Managed
 )
 
 $ErrorActionPreference = "Stop"
 $script:Warnings = @()
 $script:Manual   = @()
+$script:Failed   = $false
 
 # Where this script lives. Resolved with fallbacks because $PSScriptRoot is empty
 # under some invocation paths in Windows PowerShell 5.1.
@@ -38,13 +42,16 @@ if (-not $ScriptDir) { $ScriptDir = (Get-Location).Path }
 function Say  ($m) { Write-Host "  $m" }
 function Step ($m) { Write-Host ""; Write-Host "== $m" -ForegroundColor Cyan }
 function Ok   ($m) { Write-Host "  [OK] $m" -ForegroundColor Green }
+# Managed installs need no inbound port - the PC only dials out.
+if ($Managed) { $SkipFirewall = $true }
+
 function Warn ($m) { Write-Host "  [!!] $m" -ForegroundColor Yellow; $script:Warnings += $m }
 function Todo ($m) { $script:Manual += $m }
 
 # Each step is independent - a failure must not abort the ones after it.
 function Try-Step ($name, [scriptblock]$body) {
   try { & $body }
-  catch { Warn "$name failed: $($_.Exception.Message)" }
+  catch { Warn "$name failed: $($_.Exception.Message)"; $script:Failed = $true }
 }
 
 # Read/write JSON as UTF-8 explicitly. Windows PowerShell 5.1's Get-Content falls
@@ -77,7 +84,7 @@ Write-Host ""
 Write-Host "============================================================"
 Write-Host "  PS Livestream PC setup"
 Write-Host "  repo dir : $RepoDir"
-Write-Host "  tunnel   : $VpsUser@$VpsHost  (local :5000 -> VPS :5001)"
+if (-not $Managed) { Write-Host "  tunnel   : $VpsUser@$VpsHost  (local :5000 -> VPS :5001)" }
 Write-Host "============================================================"
 
 # ------------------------------------------------------------------ 1 install
@@ -156,7 +163,7 @@ if ($SkipInstall) {
               [Environment]::GetEnvironmentVariable("Path","User")
 }
 
-if (-not (Have-Cmd ssh)) {
+if (-not $Managed -and -not (Have-Cmd ssh)) {
   Warn "OpenSSH client missing - the reverse tunnel cannot run"
   Todo "Install OpenSSH Client: Settings > System > Optional features > Add > OpenSSH Client"
 }
@@ -186,7 +193,7 @@ if (-not (Test-Path (Join-Path $RepoDir "stream_server.py"))) {
 # scripts were run straight out of Downloads, that path is one folder-cleanup away
 # from breaking every boot - so park a copy inside the repo and task against that.
 $setupDir = Join-Path $RepoDir "setup"
-Try-Step "setup scripts in repo" {
+if (-not $Managed) { Try-Step "setup scripts in repo" {
   if (-not (Test-Path $setupDir)) { New-Item -ItemType Directory -Path $setupDir -Force | Out-Null }
   $here  = (Resolve-Path $ScriptDir).Path.TrimEnd('\')
   $there = (Resolve-Path $setupDir).Path.TrimEnd('\')
@@ -197,7 +204,7 @@ Try-Step "setup scripts in repo" {
     Copy-Item (Join-Path $ScriptDir "*.md")  $setupDir -Force -ErrorAction SilentlyContinue
     Ok "setup scripts copied to $setupDir (tasks will reference that copy)"
   }
-}
+} }
 
 # Belt and braces: the repo is PUBLIC and the secret files live in its root, so
 # one stray `git add .` would publish the YouTube OAuth secret and upload key.
@@ -274,7 +281,7 @@ $CONFIG_TEMPLATE = @'
 }
 '@
 
-Try-Step "config.json" {
+if (-not $Managed) { Try-Step "config.json" {
   $cfg = $null
   if (Test-Path $cfgPath) {
     # Strip a byte order mark if an editor added one. .NET reads straight through
@@ -319,7 +326,7 @@ foreach ($f in @("client_secrets.json", "youtube_token.pickle")) {
       Todo "Run stream_server.py once in the FOREGROUND to complete YouTube sign-in (creates youtube_token.pickle)"
     }
   } else { Ok "$f present" }
-}
+} }
 
 # -------------------------------------------------------------------- 5 power
 Step "5/9  Power: never sleep, survive a power cut"
@@ -392,6 +399,7 @@ if ($SkipFirewall) {
 # --------------------------------------------------------------- 7 tunnel key
 Step "7/9  Reverse tunnel SSH key"
 
+if (-not $Managed) {
 $sshDir  = Join-Path $env:USERPROFILE ".ssh"
 $keyPath = Join-Path $sshDir "obs_tunnel_ed25519"
 
@@ -414,6 +422,7 @@ if (Test-Path "$keyPath.pub") {
   Write-Host "  $pub"
   Write-Host "  -----------------------------------------------------------" -ForegroundColor Yellow
   Todo "On the VPS, append the public key above to /home/$VpsUser/.ssh/authorized_keys (see SETUP_LIVESTREAM_PC.md step 4)"
+}
 }
 
 # --------------------------------------------------------------- 8 auto-start
@@ -446,17 +455,17 @@ if ($SkipTasks) {
     Ok "task registered: $taskName"
   }
 
-  Try-Step "task: tunnel" {
+  if (-not $Managed) { Try-Step "task: tunnel" {
     $tunnel = Join-Path $RepoDir "obs_tunnel\obs_tunnel.ps1"
     if (-not (Test-Path $tunnel)) { throw "obs_tunnel.ps1 not found at $tunnel" }
     Register-Task "OBS-VPS-Tunnel" "powershell.exe" `
       "-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$tunnel`"" $null
-  }
+  } }
 
   Try-Step "task: stream server" {
     $runner = Join-Path $setupDir "run_stream_server.ps1"
     if (-not (Test-Path $runner)) { throw "run_stream_server.ps1 not found at $runner" }
-    Register-Task "PS-StreamServer" "powershell.exe" `
+    Register-Task $(if ($Managed) { "Playus-Live-Server" } else { "PS-StreamServer" }) "powershell.exe" `
       "-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$runner`" -RepoDir `"$RepoDir`"" $null
   }
 
@@ -471,11 +480,14 @@ if ($SkipTasks) {
     # the screen, and then the operator cannot see the preview, the bitrate, or a
     # modal dialog that is blocking a stream - they just see "OBS is already running"
     # with no window anywhere. Worse, with the tray icon disabled it is unreachable.
-    Register-Task "PS-OBS-Studio" $obs `
+    Register-Task $(if ($Managed) { "Playus-Live-OBS" } else { "PS-OBS-Studio" }) $obs `
       "--startreplaybuffer --disable-shutdown-check" `
       "$env:ProgramFiles\obs-studio\bin\64bit"
   }
 }
+
+# The portal installer continues from here with live_setup.py.
+if ($Managed) { exit $(if ($script:Failed) { 1 } else { 0 }) }
 
 # ------------------------------------------------------------- 9 auto sign-in
 Step "9/9  Automatic sign-in check"

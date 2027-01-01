@@ -228,6 +228,10 @@ class OBSController:
                         want['MaxRetries'] = self.MAX_RETRIES_SET
                 except ValueError:
                     want['MaxRetries'] = self.MAX_RETRIES_SET
+                # 업로드가 모자라면 끊는 대신 비트레이트를 잠깐 낮춘다(OBS 설정 → 고급 → '혼잡을 관리하기 위해 비트레이트를 동적으로 변경' · 2026-12-30)
+                cur['DynamicBitrate'] = self._profile_param('DynamicBitrate')
+                if cur['DynamicBitrate'].strip().lower() not in ('true', '1'):
+                    want['DynamicBitrate'] = 'true'
                 for name, val in want.items():
                     self.client.set_profile_parameter('Output', name, val)
                     status['changed'].append(f"{name}: {cur[name] or '(없음)'} → {val}")
@@ -381,6 +385,30 @@ class OBSController:
                 if new['advice'] == []:
                     logger.info('   ✅ 인코딩 설정은 권장값이에요')
         return new
+
+    def use_profile(self, name: str) -> bool:
+        """화질 단계 프로필로 바꾼다(live_guard). ⚠️ 송출·리플레이가 돌면 OBS 가 화면 크기를 못 바꾼다 — 리플레이부터 끈다.
+        **예외를 던지지 않는다** — 못 바꾸면 지금 프로필로 방송한다."""
+        try:
+            with self._lock:
+                if not self.client:
+                    self.connect()
+                got = self.client.get_profile_list()
+                if got.current_profile_name == name:
+                    return True
+                if name not in (got.profiles or []):
+                    raise RuntimeError('그 프로필이 없어요')
+            self.fresh_encoder()
+            with self._lock:
+                self.client.set_current_profile(name)
+                time.sleep(1.0)
+                ok = self.client.get_profile_list().current_profile_name == name
+            self.refresh_encoding(force=True)
+            logger.info(f"🎚️ OBS 프로필: {name}" if ok else f"⚠️ OBS 프로필이 안 바뀌었어요: {name}")
+            return ok
+        except Exception as e:
+            logger.warning(f"⚠️ OBS 프로필 '{name}' 로 못 바꿨어요 — 지금 설정으로 방송해요: {e}")
+            return False
 
     # ── 송출 숫자 (방송 상태 감시) ─────────────────────────────────
     NET_INPUT_RECHECK_S = 300

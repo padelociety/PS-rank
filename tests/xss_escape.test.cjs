@@ -170,7 +170,7 @@ const checkProxies = async (scriptText, fb) => {
     const run = new Function('els', `
       const document = { getElementById: (id) => (els[id] = els[id] || { innerHTML: '' }) };
       let allMatches = [], selectedMatch = null, selectedLeague = null, parBusy = false, parError = '', parPrevState = null;
-      ${['psEsc', 'psName', 'parColor', 'parTag', 'parStateOf', 'renderMatchList', 'renderParStep'].map(body).join('\n')}
+      ${['psEsc', 'psName', 'parColor', 'parTag', 'parStateOf', 'kstToday', 'matchDayText', 'renderMatchList', 'renderParStep'].map(body).join('\n')}
       const PAR_COLOR = {}, PAR_GRADIENT = {};
       return {
         list: (rows) => { allMatches = rows; renderMatchList(); return els['match-list-wrap'].innerHTML; },
@@ -185,7 +185,7 @@ const checkProxies = async (scriptText, fb) => {
     assert(!html.includes('<img'), '태그가 살아 있다');
     assert(html.includes('&lt;img src=x onerror=alert(1)&gt;'), '이스케이프된 글자가 안 보인다');
     const plain = tab.list([{ m: { ...m, players: [{ _id: 'u2', lastNameKorean: '김', firstNameKorean: '하경' }], categories: ['Gold+'], date: '2026-10-19' }, lg: { _id: 'L1', name: 'PS iLeague 26S3' } }]);
-    assert(plain.includes('>김하경<') && plain.includes('>Gold+<') && plain.includes('>PS iLeague 26S3<') && plain.includes('📅 2026-10-19 18:30'), '보통 이름이 바뀌었다');
+    assert(plain.includes('>김하경<') && plain.includes('>Gold+<') && plain.includes('>PS iLeague 26S3<') && plain.includes('<b>18:30</b>') && plain.includes('10.19 (월)'), '보통 이름이 바뀌었다');
   });
 
   await t('④ 방송 PC 로 가는 바꾸는 요청은 전부 streamHeaders() — /health 만 토큰 없이', () => {

@@ -49,7 +49,7 @@ class FakeOBS:
         if self.streaming:
             raise RuntimeError('OBS 가 이미 다른 방송을 내보내는 중이에요')
         self.streaming = True; self.key = self.pending_key
-    def stop_stream(self, timeout=10.0):
+    def stop_stream(self, timeout=10.0, grace=None):
         self.calls.append('stop')
         if self.stop_delay:
             import time as _t; _t.sleep(self.stop_delay)
@@ -58,6 +58,7 @@ class FakeOBS:
         self.streaming = False; self.stops += 1; self.key = None
         return True
     def is_streaming(self): return self.streaming
+    def use_profile(self, name): self.calls.append(name); return True
     def wait_until_streaming(self, timeout=8.0): return self.streaming
     def start_replay_buffer(self): pass
     def ensure_replay_buffer(self): return True
@@ -86,6 +87,8 @@ class FakeYT:
         self.calls.append(f'create:{bid}')
         self.titles[bid] = title
         return (bid, 'rtmp://x/live2', f'key-{bid}')
+
+    def ingest_of(self, bid): return 'rtmp://x/live2', f'key-{bid}'
 
     def update_snippet(self, bid, title, desc):
         self.retitled.append((bid, title, desc))
@@ -120,6 +123,8 @@ def load_server():
     # 아래에서 가짜로 바꿔 끼우지만, 썸네일은 실물이 돌아도 되고 돌아야 한다).
     shutil.copy(os.path.join(ROOT, 'thumbnail.py'), tmp)
     shutil.copy(os.path.join(ROOT, 'stream_health.py'), tmp)   # 방송 상태 판정(순수) — 실물이 돈다
+    for f in ('live_guard.py', 'pc_link.py'):                  # 끊김 방지 · 서버 연결(2026-12-30)
+        shutil.copy(os.path.join(ROOT, f), tmp)
     shutil.copy(os.path.join(ROOT, 'rally_cut.py'), tmp)       # 인스타 스토리 — 마지막 랠리 찾기
     with io.open(os.path.join(tmp, 'config.json'), 'w', encoding='utf-8') as f:
         json.dump({'obs': {}, 'youtube': {}, 'highlight': {}}, f)

@@ -241,7 +241,7 @@ const mkCtx = (over) => {
     if (ctx.toasts.filter((m) => m.includes('재연결')).length !== 1) throw new Error('같은 문제를 또 띄웠다');
     tab.noteLiveIssue({ issue: '', short: '', text: '' });
     tab._updateStreamStatus('live');
-    if (el.textContent !== '🔴 LIVE · Match 39' || el.style.color !== '#E53E3E') throw new Error('풀렸는데 ' + el.textContent);
+    if (el.textContent !== '🔴 LIVE · Match 39' || el.style.color !== 'var(--red)') throw new Error('풀렸는데 ' + el.textContent);
     tab.noteLiveIssue(null);   // 옛 서버 — stream_health 칸이 없다
     tab._updateStreamStatus('live');
     if (el.textContent !== '🔴 LIVE · Match 39') throw new Error('옛 서버 ' + el.textContent);

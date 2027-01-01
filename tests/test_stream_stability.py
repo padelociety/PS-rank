@@ -260,7 +260,7 @@ class FakeClient:
         if self.fail:
             raise RuntimeError('no')
         v = self.params.get(name)
-        return R(parameter_value=v, default_parameter_value={'Reconnect': 'true', 'RetryDelay': '2', 'MaxRetries': '25'}[name])
+        return R(parameter_value=v, default_parameter_value={'Reconnect': 'true', 'RetryDelay': '2', 'MaxRetries': '25', 'DynamicBitrate': 'false'}[name])
 
     def set_profile_parameter(self, cat, name, val):
         self.sets.append((cat, name, val))
@@ -289,17 +289,18 @@ class FakeClient:
 
 
 c = OBSController({'obs': {}})
-c.client = FakeClient({'Reconnect': 'false', 'RetryDelay': '20', 'MaxRetries': '5'})
+c.client = FakeClient({'Reconnect': 'false', 'RetryDelay': '20', 'MaxRetries': '5', 'DynamicBitrate': 'false'})
 st = c.ensure_reconnect()
+check(('Output', 'DynamicBitrate', 'true') in c.client.sets, '업로드가 모자라면 비트레이트를 잠깐 낮추게 켠다', c.client.sets)
 check(('Output', 'Reconnect', 'true') in c.client.sets, "꺼져 있으면 '자동으로 다시 연결' 을 켠다", c.client.sets)
 check(('Output', 'RetryDelay', '3') in c.client.sets, '재시도 간격이 10초 넘으면 3초로', c.client.sets)
 check(('Output', 'MaxRetries', '25') in c.client.sets, '재시도 횟수가 20 아래면 25로', c.client.sets)
-check(st['reconnect'] is True and st['retry_delay'] == 3 and st['max_retries'] == 25 and len(st['changed']) == 3,
+check(st['reconnect'] is True and st['retry_delay'] == 3 and st['max_retries'] == 25 and len(st['changed']) == 4,
       '상태에 맞춘 값과 바꾼 것을 남긴다', st)
-c.client = FakeClient({'Reconnect': 'true', 'RetryDelay': '2', 'MaxRetries': '25'})
+c.client = FakeClient({'Reconnect': 'true', 'RetryDelay': '2', 'MaxRetries': '25', 'DynamicBitrate': 'true'})
 st = c.ensure_reconnect()
 check(c.client.sets == [] and st['changed'] == [] and st['reconnect'] is True, '이미 맞으면 건드리지 않는다', st)
-c.client = FakeClient({'Reconnect': None, 'RetryDelay': None, 'MaxRetries': None})
+c.client = FakeClient({'Reconnect': None, 'RetryDelay': None, 'MaxRetries': None, 'DynamicBitrate': 'true'})
 st = c.ensure_reconnect()
 check(c.client.sets == [] and st['reconnect'] is True, '값이 비면 OBS 기본값(켜짐)을 읽는다', st)
 c.client = FakeClient({}, fail=True)
@@ -309,7 +310,7 @@ c.client = None
 check(c.ensure_reconnect()['error'] == 'OBS 미연결', '연결이 없으면 그대로')
 
 print('\n[⑤-2] OBS 송출 숫자 한 벌')
-fc = FakeClient({'Reconnect': 'true', 'RetryDelay': '2', 'MaxRetries': '25'})
+fc = FakeClient({'Reconnect': 'true', 'RetryDelay': '2', 'MaxRetries': '25', 'DynamicBitrate': 'true'})
 fc.settings = {'코트 카메라': {'is_local_file': False, 'input': 'rtsp://cam'}, '인트로': {'is_local_file': True}}
 fc.media = {'코트 카메라': 'OBS_MEDIA_STATE_ERROR', '인트로': 'OBS_MEDIA_STATE_ENDED'}
 c = OBSController({'obs': {}})
@@ -417,6 +418,7 @@ check(r.get('success') and 'bLeft' in ss.youtube.ended and not os.path.exists(ss
 with ss._live_file_lock:
     ss._live_file_write({'current': {'broadcast_id': 'bOld', 'title': 'old'}, 'pending_end': ['bPend']})
 ss.obs.streaming = False
+os.utime(ss.LIVE_FILE, (0, 0))   # 오래전에 끊겼다(15분 안이면 이어 보낸다 — test_live_guard.py)
 ss._recover_leftover()
 check('bOld' in ss.youtube.ended and 'bPend' in ss.youtube.ended and not os.path.exists(ss.LIVE_FILE),
       'OBS 가 꺼져 있으면 남은 방송·미뤄 둔 방송을 끝내고 기록을 지운다', ss.youtube.ended)
